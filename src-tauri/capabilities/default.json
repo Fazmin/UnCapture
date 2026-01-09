@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window may use events and its own app commands. Dialogs and file opening run in Rust, so no plugin permissions are granted to the page.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

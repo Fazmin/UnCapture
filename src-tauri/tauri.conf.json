@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "UnCapture",
+  "version": "0.1.0",
+  "identifier": "app.uncapture.desktop",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "Productivity",
+    "publisher": "Fazmin Nizam",
+    "copyright": "Copyright 2026 Fazmin Nizam",
+    "license": "Apache-2.0",
+    "shortDescription": "Readable to people, scrambled for scrapers.",
+    "longDescription": "UnCapture obscures your writing for social posts, web pages and PDFs. People read it normally; scrapers copying the text get a jumble. Everything happens on your computer.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../NOTICE": "NOTICE.txt",
+      "../crates/uncapture-core/fonts/LICENSE_LIBERATION.txt": "LICENSE_LIBERATION.txt"
+    }
+  }
+}

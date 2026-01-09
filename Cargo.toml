@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = ["crates/uncapture-core", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "Apache-2.0"
+authors = ["Fazmin Nizam"]
+
+# PDF parsing can panic on malformed files; the app catches those panics,
+# so release builds must keep unwinding (do not set panic = "abort").
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+# Font building and PDF parsing are noticeably faster with optimised deps,
+# while the app crates stay quick to rebuild.
+[profile.dev.package."*"]
+opt-level = 2

@@ -1,0 +1,26 @@
+[package]
+name = "uncapture-core"
+description = "Text obscuring engine for UnCapture: reads normally for people, scrambled for scrapers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+base64 = "0.22"
+flate2 = "1"
+getrandom = "0.3"
+lopdf = { version = "0.42", default-features = false }
+pdf-extract = "0.12"
+quick-xml = "0.37"
+rand_chacha = "0.9"
+rand_core = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+ttf-parser = "0.25"
+unicode-normalization = "0.1"
+unicode-segmentation = "1.12"
+zip = { version = "2", default-features = false, features = ["deflate"] }

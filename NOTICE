@@ -1,0 +1,31 @@
+UnCapture
+Copyright 2026 Fazmin Nizam
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this software except in compliance with the License.
+You may obtain a copy of the License in the LICENSE file or at
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+------------------------------------------------------------------------
+
+Third-party material
+
+Liberation Sans fonts (version 1.07.4)
+  crates/uncapture-core/fonts/LiberationSans-*.ttf
+  Copyright Red Hat, Inc. Liberation is a trademark of Red Hat, Inc.
+  These fonts are not covered by the Apache License. They are distributed
+  under the GNU General Public License version 2 with the Liberation font
+  exceptions; see crates/uncapture-core/fonts/LICENSE_LIBERATION.txt,
+  which is also installed with the app. Fonts that UnCapture generates
+  from them carry their own "UnCapture..." names.
+
+Rust crates and other dependencies
+  UnCapture is built with open-source libraries, each under its own
+  licence (most under MIT and/or Apache-2.0). See Cargo.toml and
+  Cargo.lock for the full list.
