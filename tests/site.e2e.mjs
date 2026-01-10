@@ -176,6 +176,43 @@ try {
     assert.match(await js(`document.querySelector(".local-note").textContent`), /Browser demo/);
   });
 
+  await check("every info button explains its field", async () => {
+    let seen = 0;
+    for (const name of ["social", "web", "document", "site", "history", "keys", "settings"]) {
+      await view(name);
+      const count = await js(`document.querySelectorAll("#view-${name} .info").length`);
+      assert.ok(count > 0, `${name} has info buttons`);
+      for (let i = 0; i < count; i++) {
+        await js(`document.querySelectorAll("#view-${name} .info")[${i}].setAttribute("data-probe", "")`);
+        await mouseClick("[data-probe]");
+        const pop = await js(`(() => {
+          const b = document.querySelector("[data-probe]"), p = document.getElementById("info-pop"), r = p.getBoundingClientRect();
+          return { open: !p.hidden, text: p.textContent, want: b.dataset.info, expanded: b.getAttribute("aria-expanded"), label: b.getAttribute("aria-label"),
+                   inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+        })()`);
+        assert.ok(pop.open && pop.text === pop.want && pop.text.length > 20, `${name} #${i}: ${JSON.stringify(pop)}`);
+        assert.equal(pop.expanded, "true");
+        assert.match(pop.label, /^About /);
+        assert.ok(pop.inside, `${name} #${i} pop-up stays on screen`);
+        if (name === "social" && i === 1) await shot("0-info-social");
+        if (name === "site" && i === 3) await shot("0-info-site");
+        await page.send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        await page.send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+        assert.ok(await js(`document.getElementById("info-pop").hidden && document.activeElement === document.querySelector("[data-probe]")`), `${name} #${i}: Escape closes it`);
+        await js(`document.querySelector("[data-probe]").removeAttribute("data-probe")`);
+        seen++;
+      }
+    }
+    // A click on a switch's info button must not flip the switch.
+    await view("document");
+    const before = await js(`document.getElementById("doc-rights").checked`);
+    await mouseClick("#view-document .with-info .info");
+    assert.equal(await js(`document.getElementById("doc-rights").checked`), before);
+    await mouseClick("#view-document .pane-head");
+    assert.ok(await js(`document.getElementById("info-pop").hidden`), "a click elsewhere closes it");
+    assert.ok(seen >= 30, `${seen} info buttons`);
+  });
+
   const post = "Writing this by hand, for people. Scrapers get nothing useful.";
   await check("Social post scrambles copied text", async () => {
     await view("social");
