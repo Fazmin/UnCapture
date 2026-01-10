@@ -248,6 +248,18 @@ try {
     await shot("settings.png");
   });
 
+  await step("Settings: About explains UnCapture and links to the repository", async () => {
+    await evaluate(`document.querySelector('.nav[data-view="settings"]').click()`);
+    const about = await evaluate(`(() => {
+      const body = document.getElementById("about-text").closest(".setting-body");
+      const link = body.querySelector("a");
+      return { description: body.querySelector("p").textContent, href: link.href, target: link.target };
+    })()`);
+    assert.match(about.description, /UnCapture is an open-source desktop app/);
+    assert.equal(about.href, "https://github.com/Fazmin/UnCapture");
+    assert.equal(about.target, "_blank");
+  });
+
   await step("no errors from the app's UI scripts", async () => assert.deepEqual(errors, [], JSON.stringify(errors).slice(0, 600)));
 } catch (error) {
   results.push(["FAIL", "harness", error.message]);
