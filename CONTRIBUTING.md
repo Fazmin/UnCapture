@@ -52,6 +52,7 @@ Add tests for new behaviour, and make sure the build has no new warnings.
 
 - Follow the style of the code around you. There's no formatter config yet, so please don't reformat whole files: it hides the real change.
 - Comments explain *why*, not *what*.
+- In the interface, keep to its look: square corners, thin lines rather than cards and shadows, and one accent colour for what's selected or switched on. Size text, spacing and controls in `rem` so the text size setting scales them; keep `px` for hairlines, outlines and similar fine details.
 - Keep dependencies few. Ask before adding a new crate or package, especially anything that could reach the network.
 - Update the docs with your change: the [README](README.md) in plain words for anything users will notice, and [DEVELOPERS.md](DEVELOPERS.md) for technical details and new test results.
 

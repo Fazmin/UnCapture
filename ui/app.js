@@ -169,6 +169,53 @@ for (const b of document.querySelectorAll("[data-theme-choice]")) {
 }
 systemDark.addEventListener("change", () => state.settings && paintTheme());
 
+// ---------- text size ----------
+
+// Percentages, matching TEXT_SIZES in src-tauri/src/db.rs. The stylesheet sizes
+// everything in rem, so one variable on the root scales text and spacing.
+const TEXT_SIZES = [80, 90, 100, 110, 120, 135, 150];
+
+function paintTextSize() {
+  const n = state.settings.textSize;
+  const i = TEXT_SIZES.indexOf(n);
+  document.documentElement.style.setProperty("--text-scale", String(n / 100));
+  for (const b of document.querySelectorAll("[data-text-reset]")) {
+    b.textContent = `${n}%`;
+    b.setAttribute("aria-label", `Text size ${n}%. Back to 100%`);
+  }
+  for (const b of document.querySelectorAll("[data-text-step]")) {
+    b.disabled = b.dataset.textStep === "1" ? i >= TEXT_SIZES.length - 1 : i <= 0;
+  }
+}
+
+function setTextSize(n) {
+  if (!TEXT_SIZES.includes(n) || n === state.settings.textSize) return;
+  state.settings.textSize = n;
+  paintTextSize();
+  $("text-size-live").textContent = `Text size ${n}%`;
+  setSetting("text_size", n);
+}
+
+function stepTextSize(by) {
+  const i = TEXT_SIZES.indexOf(state.settings.textSize);
+  setTextSize(TEXT_SIZES[Math.min(TEXT_SIZES.length - 1, Math.max(0, i + by))]);
+}
+
+for (const b of document.querySelectorAll("[data-text-step]")) {
+  b.addEventListener("click", () => stepTextSize(Number(b.dataset.textStep)));
+}
+for (const b of document.querySelectorAll("[data-text-reset]")) {
+  b.addEventListener("click", () => setTextSize(100));
+}
+document.addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !state.settings) return;
+  if (e.key === "=" || e.key === "+") stepTextSize(1);
+  else if (e.key === "-" || e.key === "_") stepTextSize(-1);
+  else if (e.key === "0") setTextSize(100);
+  else return;
+  e.preventDefault();
+});
+
 // ---------- social ----------
 
 const socialInput = $("social-input");
@@ -904,6 +951,7 @@ async function start() {
   state.defaultNotice = boot.defaultNotice;
 
   paintTheme();
+  paintTextSize();
   socialInput.value = boot.settings.draftSocial;
   webInput.value = boot.settings.draftWeb;
   updateCount(socialInput, $("social-count"));

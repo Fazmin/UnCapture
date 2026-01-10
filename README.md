@@ -68,6 +68,7 @@ For your own website. This doesn't scramble anything. It controls who gets in.
 - **Font keys.** Normally every web text gets a brand-new font. A font key rebuilds the same font every time, so your site can host one font file for many texts. Treat the key like a password: anyone who has it can decode those texts. It isn't available with time split.
 - **History.** UnCapture keeps a copy of what you've protected so you can copy it again or edit it later. You can turn this off and clear it in Settings.
 - **Settings.** Change the rights line wording, pick a different font to build from (fonts whose licence forbids embedding are refused), and switch between light and dark themes.
+- **Text size.** Make everything on screen bigger or smaller with the A buttons at the bottom of the sidebar, or with Ctrl + and Ctrl −. Ctrl 0 goes back to 100%. The app remembers your choice.
 
 ---
 
@@ -96,7 +97,7 @@ Readability with time split: fine on a dark page, too faint on a white one.
 
 What this means: UnCapture stops the cheap, general-purpose tools that bulk scrapers rely on. It doesn't stop someone who builds a tool specifically against it, and it doesn't stop screenshots unless you use time split, which has its own trade-offs. We didn't test Social post mode, and we didn't test the big commercial AI models.
 
-All of the app's automated checks pass: 50 engine tests, 5 database tests, 5 Gate tests, and 9 end-to-end steps run in the real app (4 December 2026).
+All of the app's automated checks pass: 50 engine tests, 5 database tests, 5 Gate tests, and 10 end-to-end steps run in the real app (4 December 2026).
 
 ---
 

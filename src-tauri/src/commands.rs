@@ -119,6 +119,7 @@ fn valid_setting(key: &str, value: &str) -> bool {
         "last_view" => matches!(value, "social" | "web" | "document" | "site" | "history" | "keys" | "settings"),
         "web_style" => Style::parse(value).is_some(),
         "web_frames" => matches!(value, "0" | "2" | "3"),
+        "text_size" => value.parse().is_ok_and(|n| crate::db::TEXT_SIZES.contains(&n)),
         "keep_history" | "notice_enabled" | "social_lookalikes" | "social_joiners" | "social_reorder"
         | "document_decoys" | "document_shuffle" | "document_rights" => bool_like,
         "notice_text" => value.chars().count() <= 1000,

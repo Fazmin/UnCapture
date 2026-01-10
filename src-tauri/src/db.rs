@@ -51,10 +51,15 @@ pub struct Db {
     conn: Connection,
 }
 
+/// Text sizes the UI offers, in percent (matches TEXT_SIZES in ui/app.js).
+pub const TEXT_SIZES: [u16; 7] = [80, 90, 100, 110, 120, 135, 150];
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
     pub theme: String,
+    /// Interface text size in percent, one of TEXT_SIZES.
+    pub text_size: u16,
     pub last_view: String,
     pub keep_history: bool,
     pub notice_enabled: bool,
@@ -173,6 +178,7 @@ impl Db {
         let selected_key = self.get("selected_key").and_then(|v| v.parse().ok()).filter(|&id| self.key_code(id).is_some());
         Settings {
             theme: self.get("theme").filter(|t| matches!(t.as_str(), "light" | "dark")).unwrap_or_else(|| "system".into()),
+            text_size: self.get("text_size").and_then(|v| v.parse().ok()).filter(|n| TEXT_SIZES.contains(n)).unwrap_or(100),
             last_view: self.get("last_view").unwrap_or_else(|| "social".into()),
             keep_history: flag(self.get("keep_history"), true),
             notice_enabled: flag(self.get("notice_enabled"), true),
@@ -352,15 +358,21 @@ mod tests {
         assert!(s.site.block_training && s.site.site.is_empty());
         assert!(!s.keys_enabled);
         assert_eq!(s.web_frames, 0, "time split is opt-in");
+        assert_eq!(s.text_size, 100);
         db.set("theme", "dark").unwrap();
+        db.set("text_size", "135").unwrap();
         db.set("social_joiners", "0").unwrap();
         db.set("web_frames", "3").unwrap();
         let s = db.settings();
         assert_eq!(s.theme, "dark");
         assert!(!s.social.joiners);
         assert_eq!(s.web_frames, 3);
+        assert_eq!(s.text_size, 135);
         db.set("web_frames", "9").unwrap();
-        assert_eq!(db.settings().web_frames, 0, "damaged values fall back to off");
+        db.set("text_size", "500").unwrap();
+        let s = db.settings();
+        assert_eq!(s.web_frames, 0, "damaged values fall back to off");
+        assert_eq!(s.text_size, 100, "unknown text sizes fall back to 100%");
     }
 
     #[test]

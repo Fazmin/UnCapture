@@ -219,6 +219,29 @@ try {
     assert.ok(rotated);
   });
 
+  await step("Text size: buttons and Ctrl shortcuts scale the page, stop at the ends, and are saved", async () => {
+    const rootPx = () => evaluate(`parseFloat(getComputedStyle(document.documentElement).fontSize)`);
+    const saved = async () => (await invoke("bootstrap")).settings.textSize;
+    const ctrl = (key) => evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: ${JSON.stringify(key)}, ctrlKey: true }))`);
+    assert.equal(await saved(), 100);
+    const base = await rootPx();
+    await evaluate(`document.querySelector('.rail [data-text-step="1"]').click()`);
+    await sleep(300);
+    assert.equal(await saved(), 110);
+    assert.ok(Math.abs((await rootPx()) - base * 1.1) < 0.05, "root font size follows the setting");
+    assert.equal(await evaluate(`[...document.querySelectorAll("[data-text-reset]")].map((b) => b.textContent).join(" ")`), "110% 110%");
+    for (let i = 0; i < 5; i++) await ctrl("-");
+    await sleep(300);
+    assert.equal(await saved(), 80, "Ctrl - steps down and stops at 80%");
+    assert.equal(await evaluate(`document.querySelector('.rail [data-text-step="-1"]').disabled`), true);
+    await ctrl("0");
+    await sleep(300);
+    assert.equal(await saved(), 100, "Ctrl 0 goes back to 100%");
+    assert.equal(await rootPx(), base);
+    const refused = await evaluate(`window.__TAURI__.core.invoke("set_setting", { key: "text_size", value: "500" }).then(() => "saved", (e) => String(e))`);
+    assert.match(refused, /invalid setting/);
+  });
+
   await step("Settings: the rights line is described as visible", async () => {
     await evaluate(`document.querySelector('.nav[data-view="settings"]').click()`);
     assert.match(await evaluate(`document.querySelector('label:has(#notice-enabled)').textContent`), /visible rights line/);

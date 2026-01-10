@@ -22,22 +22,30 @@
 <div class="app">
   <nav class="rail" aria-label="UnCapture">
     <div class="brand">
-      <span class="mark" aria-hidden="true"><span>U</span><span>U</span><span>U</span></span>
+      <span class="mark" aria-hidden="true"><span>U</span><span>U</span></span>
       <span class="wordmark">UnCapture</span>
     </div>
     <div class="nav-group" role="tablist" aria-orientation="vertical">
-      <button class="nav" data-view="social" role="tab"><svg><use href="#i-social"/></svg>Social post</button>
-      <button class="nav" data-view="web" role="tab"><svg><use href="#i-web"/></svg>Web page</button>
-      <button class="nav" data-view="document" role="tab"><svg><use href="#i-doc"/></svg>Document</button>
-      <button class="nav" data-view="site" role="tab"><svg><use href="#i-site"/></svg>Your site</button>
+      <button class="nav" data-view="social" role="tab" title="Social post"><svg aria-hidden="true"><use href="#i-social"/></svg><span class="nav-label">Social post</span></button>
+      <button class="nav" data-view="web" role="tab" title="Web page"><svg aria-hidden="true"><use href="#i-web"/></svg><span class="nav-label">Web page</span></button>
+      <button class="nav" data-view="document" role="tab" title="Document"><svg aria-hidden="true"><use href="#i-doc"/></svg><span class="nav-label">Document</span></button>
+      <button class="nav" data-view="site" role="tab" title="Your site"><svg aria-hidden="true"><use href="#i-site"/></svg><span class="nav-label">Your site</span></button>
       <hr>
-      <button class="nav" data-view="history" role="tab"><svg><use href="#i-history"/></svg>History</button>
-      <button class="nav" data-view="keys" role="tab"><svg><use href="#i-key"/></svg>Font keys</button>
-      <button class="nav" data-view="settings" role="tab"><svg><use href="#i-settings"/></svg>Settings</button>
+      <button class="nav" data-view="history" role="tab" title="History"><svg aria-hidden="true"><use href="#i-history"/></svg><span class="nav-label">History</span></button>
+      <button class="nav" data-view="keys" role="tab" title="Font keys"><svg aria-hidden="true"><use href="#i-key"/></svg><span class="nav-label">Font keys</span></button>
+      <button class="nav" data-view="settings" role="tab" title="Settings"><svg aria-hidden="true"><use href="#i-settings"/></svg><span class="nav-label">Settings</span></button>
     </div>
     <div class="rail-foot">
+      <div class="rail-control">
+        <span class="control-label" id="rail-text-size">Text size</span>
+        <div class="text-size" role="group" aria-labelledby="rail-text-size">
+          <button type="button" class="step smaller" data-text-step="-1" aria-label="Smaller text" title="Smaller text (Ctrl −)">A</button>
+          <button type="button" class="text-size-value" data-text-reset title="Back to 100% (Ctrl 0)">100%</button>
+          <button type="button" class="step larger" data-text-step="1" aria-label="Larger text" title="Larger text (Ctrl +)">A</button>
+        </div>
+      </div>
       <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to dark theme">
-        <svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg>
+        <svg class="sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="moon" aria-hidden="true"><use href="#i-moon"/></svg>
         <span id="theme-label">Dark theme</span>
       </button>
       <p class="local-note">Everything stays on this computer.</p>
@@ -48,167 +56,196 @@
     <!-- Social -->
     <section class="view" id="view-social" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Social post</h1>
-        <p>For LinkedIn, Substack, Facebook and email: anywhere that only keeps plain text. It reads normally in any font, but what gets copied is scrambled underneath.</p>
-      </header>
-      <div class="composer">
-        <label class="sr-only" for="social-input">Your words</label>
-        <textarea id="social-input" class="writing" placeholder="Write or paste your post here." spellcheck="true"></textarea>
-        <div class="composer-bar">
-          <div class="layers" role="group" aria-label="Scrambling layers">
-            <label class="chip" title="Swaps some letters for identical-looking letters from other alphabets."><input type="checkbox" id="layer-lookalikes"><span>Lookalike letters</span></label>
-            <label class="chip" title="Hides zero-width characters between letters, breaking words apart for machines."><input type="checkbox" id="layer-joiners"><span>Invisible joiners</span></label>
-            <label class="chip" title="Stores short runs of letters backwards; your screen flips them back."><input type="checkbox" id="layer-reorder"><span>Reversed chunks</span></label>
-          </div>
-          <span class="count" id="social-count">0 characters</span>
+        <div>
+          <h1>Social post</h1>
+          <p>For LinkedIn, Substack, Facebook and email: anywhere that only keeps plain text. It reads normally in any font, but what gets copied is scrambled underneath.</p>
         </div>
-      </div>
-      <div class="actions">
-        <button class="primary" id="social-go" type="button">Obscure and copy</button>
-        <button class="quiet" id="social-copy" type="button" disabled>Copy again</button>
-        <p class="result-line" id="social-line"></p>
-      </div>
-      <div class="split">
-        <figure class="reader">
-          <figcaption>What people see</figcaption>
-          <div class="reader-text" id="social-reader" data-empty="Your obscured post will appear here."></div>
-        </figure>
-        <figure class="lens">
-          <figcaption>What a scraper copies</figcaption>
-          <pre class="lens-text" id="social-lens" data-empty="Nothing captured yet."></pre>
-        </figure>
+      </header>
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><label for="social-input">Your words</label><span class="count" id="social-count">0 characters</span></div>
+          <textarea id="social-input" class="writing" placeholder="Write or paste your post here." spellcheck="true"></textarea>
+          <div class="pane-section">
+            <div class="layers" role="group" aria-label="Scrambling layers">
+              <label class="chip" title="Swaps some letters for identical-looking letters from other alphabets."><input type="checkbox" id="layer-lookalikes"><span>Lookalike letters</span></label>
+              <label class="chip" title="Hides zero-width characters between letters, breaking words apart for machines."><input type="checkbox" id="layer-joiners"><span>Invisible joiners</span></label>
+              <label class="chip" title="Stores short runs of letters backwards; your screen flips them back."><input type="checkbox" id="layer-reorder"><span>Reversed chunks</span></label>
+            </div>
+          </div>
+          <div class="pane-foot">
+            <button class="primary" id="social-go" type="button">Obscure and copy</button>
+            <button class="quiet" id="social-copy" type="button" disabled>Copy again</button>
+            <p class="result-line" id="social-line"></p>
+          </div>
+        </div>
+        <div class="pane">
+          <figure class="preview reader">
+            <figcaption class="pane-head">What people see</figcaption>
+            <div class="reader-text" id="social-reader" data-empty="Your obscured post will appear here."></div>
+          </figure>
+          <figure class="preview lens">
+            <figcaption class="pane-head">What a scraper copies</figcaption>
+            <pre class="lens-text" id="social-lens" data-empty="Nothing captured yet."></pre>
+          </figure>
+        </div>
       </div>
     </section>
 
     <!-- Web -->
     <section class="view" id="view-web" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Web page</h1>
-        <p>For sites with an HTML or embed block, like WordPress, Squarespace, Webflow or Ghost. Your text gets its own font, and every letter is drawn from two or three meaningless fragments, so the page shows your words while the characters underneath mean nothing.</p>
+        <div>
+          <h1>Web page</h1>
+          <p>For sites with an HTML or embed block, like WordPress, Squarespace, Webflow or Ghost. Your text gets its own font, and every letter is drawn from two or three meaningless fragments, so the characters underneath mean nothing.</p>
+        </div>
       </header>
-      <div class="composer">
-        <label class="sr-only" for="web-input">Your words</label>
-        <textarea id="web-input" class="writing" placeholder="Write or paste the text for your page." spellcheck="true"></textarea>
-        <div class="composer-bar">
-          <div class="segmented" role="radiogroup" aria-label="Font style" id="web-style">
-            <button type="button" role="radio" data-style="regular">Regular</button>
-            <button type="button" role="radio" data-style="bold">Bold</button>
-            <button type="button" role="radio" data-style="italic">Italic</button>
-            <button type="button" role="radio" data-style="bold-italic">Bold italic</button>
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head"><label for="web-input">Your words</label><span class="count" id="web-count">0 characters</span></div>
+          <textarea id="web-input" class="writing" placeholder="Write or paste the text for your page." spellcheck="true"></textarea>
+          <div class="pane-section">
+            <div class="option-row">
+              <span class="control-label" id="web-style-label">Font style</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="web-style-label" id="web-style">
+                <button type="button" role="radio" data-style="regular">Regular</button>
+                <button type="button" role="radio" data-style="bold">Bold</button>
+                <button type="button" role="radio" data-style="italic">Italic</button>
+                <button type="button" role="radio" data-style="bold-italic">Bold italic</button>
+              </div>
+            </div>
+            <div class="web-split" role="group" aria-label="Time split">
+              <label class="switch"><input type="checkbox" id="web-split"><span class="track"></span><span><strong>Time split <span class="tag experimental">Experimental</span></strong> Each letter's fragments take turns on screen, one refresh at a time, so a single screenshot catches only pieces. Text looks lighter and can shimmer on 60 Hz screens. Needs script on the page and a one-off font, not a font key. Merging a few screenshots gets the text back.</span></label>
+              <div class="segmented" role="radiogroup" aria-label="Frames per letter" id="web-frames" hidden>
+                <button type="button" role="radio" data-frames="2">2 frames</button>
+                <button type="button" role="radio" data-frames="3">3 frames</button>
+              </div>
+            </div>
+            <p class="key-status" id="web-key-status"></p>
           </div>
-          <span class="count" id="web-count">0 characters</span>
+          <div class="pane-foot">
+            <button class="primary" id="web-go" type="button">Obscure and copy embed code</button>
+          </div>
         </div>
-      </div>
-      <div class="actions">
-        <button class="primary" id="web-go" type="button">Obscure and copy embed code</button>
-        <p class="key-status" id="web-key-status"></p>
-      </div>
-      <div class="web-split" role="group" aria-label="Time split">
-        <label class="switch"><input type="checkbox" id="web-split"><span class="track"></span><span><strong>Time split <span class="tag">Experimental</span></strong> Each letter's fragments take turns on screen, one screen refresh at a time. Your eyes merge them; a single screenshot catches only pieces. Needs script on the page, text looks lighter, it can shimmer on 60 Hz screens, and it doesn't work with a font key. Merging a few screenshots gets the text back.</span></label>
-        <div class="segmented" role="radiogroup" aria-label="Frames per letter" id="web-frames" hidden>
-          <button type="button" role="radio" data-frames="2">2 frames</button>
-          <button type="button" role="radio" data-frames="3">3 frames</button>
+        <div class="pane">
+          <figure class="preview reader">
+            <figcaption class="pane-head"><span>What people see</span><button class="link" type="button" id="web-freeze" hidden>Freeze a frame</button></figcaption>
+            <div class="reader-text cipher" id="web-reader" data-empty="Your page text will appear here, drawn by its own font."></div>
+          </figure>
+          <figure class="preview lens">
+            <figcaption class="pane-head">What a scraper copies</figcaption>
+            <pre class="lens-text" id="web-lens" data-empty="Nothing captured yet."></pre>
+            <p class="lens-codes" id="web-codes"></p>
+          </figure>
+          <div class="outputs" id="web-outputs" hidden>
+            <p class="result-line" id="web-line"></p>
+            <div class="output-buttons">
+              <button class="quiet" type="button" data-web-out="html">Copy embed code</button>
+              <button class="quiet" type="button" data-web-out="text">Copy text only</button>
+              <button class="quiet" type="button" data-web-out="css">Copy CSS for self-hosting</button>
+              <button class="quiet" type="button" data-web-out="font">Save font file</button>
+              <button class="quiet" type="button" data-web-out="page">Save as web page</button>
+            </div>
+            <p class="fine">Paste the embed code into an HTML block. Site editors often show it as boxes or code: preview the page to see your words. Screen readers can't read obscured text. For your own site, <button class="link" type="button" data-goto="site">set up Mark and Gate</button> too: they protect every page without changing what readers see.</p>
+          </div>
         </div>
-      </div>
-      <div class="split">
-        <figure class="reader">
-          <figcaption>What people see <button class="link" type="button" id="web-freeze" hidden>Freeze a frame</button></figcaption>
-          <div class="reader-text cipher" id="web-reader" data-empty="Your page text will appear here, drawn by its own font."></div>
-        </figure>
-        <figure class="lens">
-          <figcaption>What a scraper copies</figcaption>
-          <pre class="lens-text" id="web-lens" data-empty="Nothing captured yet."></pre>
-          <p class="lens-codes" id="web-codes"></p>
-        </figure>
-      </div>
-      <div class="outputs" id="web-outputs" hidden>
-        <p class="result-line" id="web-line"></p>
-        <div class="output-buttons">
-          <button class="quiet" type="button" data-web-out="html">Copy embed code</button>
-          <button class="quiet" type="button" data-web-out="text">Copy text only</button>
-          <button class="quiet" type="button" data-web-out="css">Copy CSS for self-hosting</button>
-          <button class="quiet" type="button" data-web-out="font">Save font file</button>
-          <button class="quiet" type="button" data-web-out="page">Save as web page</button>
-        </div>
-        <p class="fine">Paste the embed code into an HTML block. Site editors often show it as boxes or code: preview the page to see your words. Screen readers can't read obscured text. For your own site, <button class="link" type="button" data-goto="site">set up Mark and Gate</button> too: they protect every page without changing what readers see.</p>
       </div>
     </section>
 
     <!-- Document -->
     <section class="view" id="view-document" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Document</h1>
-        <p>Rebuild a PDF or Word file as a PDF that looks the same, but copies out as symbols: every letter is drawn from two or three meaningless fragments. Good for screenplays, manuscripts and reports.</p>
+        <div>
+          <h1>Document</h1>
+          <p>Rebuild a PDF or Word file as a PDF that looks the same, but copies out as symbols: every letter is drawn from two or three meaningless fragments. Good for screenplays, manuscripts and reports.</p>
+        </div>
       </header>
-      <button class="dropzone" id="doc-drop" type="button">
-        <span class="sheet" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
-        <span class="drop-title">Drop a PDF or Word file here</span>
-        <span class="drop-sub">or click to choose one. Up to 50 MB.</span>
-      </button>
-      <div class="doc-busy" id="doc-busy" hidden>
-        <div class="bar" aria-hidden="true"><span></span></div>
-        <p id="doc-busy-text" role="status">Protecting…</p>
-      </div>
-      <div class="doc-result" id="doc-result" hidden>
-        <p class="doc-name" id="doc-name"></p>
-        <p class="result-line" id="doc-line"></p>
-        <div class="output-buttons">
-          <button class="primary small" type="button" id="doc-open">Open PDF</button>
-          <button class="quiet" type="button" id="doc-reveal">Show in folder</button>
-          <button class="quiet" type="button" id="doc-again">Protect another</button>
+      <div class="panes">
+        <div class="pane">
+          <div class="pane-head">Your file</div>
+          <button class="dropzone" id="doc-drop" type="button">
+            <span class="sheet" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span class="drop-title">Drop a PDF or Word file here</span>
+            <span class="drop-sub">or click to choose one. Up to 50 MB.</span>
+          </button>
+          <div class="doc-busy" id="doc-busy" hidden>
+            <div class="bar" aria-hidden="true"><span></span></div>
+            <p id="doc-busy-text" role="status">Protecting…</p>
+          </div>
+          <div class="doc-result" id="doc-result" hidden>
+            <p class="doc-name" id="doc-name"></p>
+            <p class="result-line" id="doc-line"></p>
+            <div class="output-buttons">
+              <button class="primary small" type="button" id="doc-open">Open PDF</button>
+              <button class="quiet" type="button" id="doc-reveal">Show in folder</button>
+              <button class="quiet" type="button" id="doc-again">Protect another</button>
+            </div>
+          </div>
+        </div>
+        <div class="pane">
+          <div class="pane-head">Options</div>
+          <div class="pane-body" role="group" aria-label="Protection options">
+            <label class="switch"><input type="checkbox" id="doc-rights"><span class="track"></span><span><strong>Rights line</strong> A small line at the foot of each page saying text and data mining is reserved (EU Art. 4(3)). The file also carries the reservation in its metadata.</span></label>
+            <label class="switch"><input type="checkbox" id="doc-decoys"><span class="track"></span><span><strong>Decoy words</strong> Optional extra: invisible nonsense words for text extractors. A filter on invisible text removes them, and they make files bigger.</span></label>
+            <label class="switch"><input type="checkbox" id="doc-shuffle"><span class="track"></span><span><strong>Shuffled drawing order</strong> Optional extra: characters drawn in random order. Extractors that sort by position undo it.</span></label>
+          </div>
+          <p class="fine pane-note">Text only: images, lines and highlighting aren't carried over, and scanned PDFs need selectable text first. Word files come back as a PDF. Anyone determined can still run text recognition on the pages, so treat this as a strong deterrent, not a lock.</p>
         </div>
       </div>
-      <div class="doc-options" role="group" aria-label="Protection options">
-        <label class="switch"><input type="checkbox" id="doc-rights"><span class="track"></span><span><strong>Rights line</strong> A small line at the foot of each page saying text and data mining is reserved (EU Art. 4(3)). The file also carries the reservation in its metadata.</span></label>
-        <label class="switch"><input type="checkbox" id="doc-decoys"><span class="track"></span><span><strong>Decoy words</strong> Optional extra: invisible nonsense words for text extractors. A filter on invisible text removes them, and they make files bigger.</span></label>
-        <label class="switch"><input type="checkbox" id="doc-shuffle"><span class="track"></span><span><strong>Shuffled drawing order</strong> Optional extra: characters drawn in random order. Extractors that sort by position undo it.</span></label>
-      </div>
-      <p class="fine">Text only: images, lines and highlighting aren't carried over, and scanned PDFs need selectable text first. Word files come back as a PDF. Anyone determined can still run text recognition on the pages, so treat this as a strong deterrent, not a lock.</p>
     </section>
 
     <!-- Your site -->
     <section class="view" id="view-site" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Your site</h1>
-        <p>Two layers that work before anyone reads a word. <strong>Mark</strong> publishes the opt-out files AI crawlers check and EU law asks for. <strong>Gate</strong> turns AI crawlers away at the door, while readers and search engines get your normal text, so search, screen readers and translation keep working. Nothing is uploaded: you get files to add to your site.</p>
+        <div>
+          <h1>Your site</h1>
+          <p><strong>Mark</strong> publishes the opt-out files AI crawlers check and EU law asks for. <strong>Gate</strong> turns AI crawlers away at the door, while readers and search engines get your normal text, so search, screen readers and translation keep working. Nothing is uploaded: you get files to add to your site.</p>
+        </div>
       </header>
-      <form class="settings" id="site-form" novalidate>
-        <section class="setting">
-          <h2>Site</h2>
-          <label class="field"><span>Address</span><input id="site-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com"></label>
-          <label class="field"><span>Rights holder <span class="opt">optional</span></span><input id="site-holder" type="text" maxlength="120" autocomplete="name" placeholder="Your name or organisation"></label>
-        </section>
-        <section class="setting">
-          <h2>Who gets in</h2>
-          <label class="switch"><input type="checkbox" id="site-training"><span class="track"></span><span><strong>Block AI training crawlers</strong> GPTBot, ClaudeBot, CCBot, Bytespider and others.</span></label>
-          <label class="switch"><input type="checkbox" id="site-assistants"><span class="track"></span><span><strong>Block AI assistants and AI search</strong> ChatGPT-User, PerplexityBot, Claude-User and others that fetch pages for AI answers.</span></label>
-          <label class="switch"><input type="checkbox" id="site-search"><span class="track"></span><span><strong>Let search engines in</strong> Google, Bing, Apple, Yandex and Baidu, after a reverse and forward DNS check proves they're real.</span></label>
-          <label class="switch"><input type="checkbox" id="site-challenge"><span class="track"></span><span><strong>Browser check for everyone else</strong> A one-second proof-of-work page, then a 7-day pass. Scripts that don't run JavaScript never get past it.</span></label>
-          <label class="switch"><input type="checkbox" id="site-previews"><span class="track"></span><span><strong>Keep link previews working</strong> Share-card bots see the page head only, never the text.</span></label>
-          <label class="field"><span>Always open, no check <span class="opt">optional</span></span><input id="site-open" type="text" spellcheck="false" placeholder="/feed /rss.xml"></label>
-          <p class="setting-text">Feed readers can't pass the browser check. List your feed here to keep it open, but remember feeds often carry your full text.</p>
-        </section>
-      </form>
-      <div class="actions">
-        <button class="primary" id="site-go" type="submit" form="site-form">Make my files</button>
-        <button class="quiet" id="site-rotate" type="button" hidden>New gate secret</button>
-        <p class="result-line" id="site-line"></p>
+      <div class="panes">
+        <form class="pane" id="site-form" novalidate>
+          <section class="group">
+            <h2>Site</h2>
+            <label class="field"><span>Address</span><input id="site-url" type="text" inputmode="url" autocomplete="url" spellcheck="false" placeholder="https://example.com"></label>
+            <label class="field"><span>Rights holder <span class="opt">optional</span></span><input id="site-holder" type="text" maxlength="120" autocomplete="name" placeholder="Your name or organisation"></label>
+          </section>
+          <section class="group">
+            <h2>Who gets in</h2>
+            <label class="switch"><input type="checkbox" id="site-training"><span class="track"></span><span><strong>Block AI training crawlers</strong> GPTBot, ClaudeBot, CCBot, Bytespider and others.</span></label>
+            <label class="switch"><input type="checkbox" id="site-assistants"><span class="track"></span><span><strong>Block AI assistants and AI search</strong> ChatGPT-User, PerplexityBot, Claude-User and others that fetch pages for AI answers.</span></label>
+            <label class="switch"><input type="checkbox" id="site-search"><span class="track"></span><span><strong>Let search engines in</strong> Google, Bing, Apple, Yandex and Baidu, after a reverse and forward DNS check proves they're real.</span></label>
+            <label class="switch"><input type="checkbox" id="site-challenge"><span class="track"></span><span><strong>Browser check for everyone else</strong> A one-second proof-of-work page, then a 7-day pass. Scripts that don't run JavaScript never get past it.</span></label>
+            <label class="switch"><input type="checkbox" id="site-previews"><span class="track"></span><span><strong>Keep link previews working</strong> Share-card bots see the page head only, never the text.</span></label>
+            <label class="field"><span>Always open, no check <span class="opt">optional</span></span><input id="site-open" type="text" spellcheck="false" placeholder="/feed /rss.xml"></label>
+            <p class="setting-text">Feed readers can't pass the browser check. List your feed here to keep it open, but remember feeds often carry your full text.</p>
+          </section>
+          <p class="fine pane-note">Start with the Mark files: they take minutes on any host that lets you add files or head code. Add the Gate if your domain runs through Cloudflare. Hosted builders (Squarespace, Wix, Webflow): use their own "block AI crawlers" setting where there is one and paste the head tags into code injection. Limits: a real browser driven by software can pass the check, and nothing stops a screenshot.</p>
+          <div class="pane-foot">
+            <button class="primary" id="site-go" type="submit">Make my files</button>
+            <button class="quiet" id="site-rotate" type="button" hidden>New gate secret</button>
+            <p class="result-line" id="site-line"></p>
+          </div>
+        </form>
+        <div class="pane">
+          <div class="pane-head">Files to add</div>
+          <div class="site-files" id="site-files" hidden></div>
+          <p class="pane-empty site-empty">Your files will appear here. Fill in your site address and choose Make my files.</p>
+          <figure class="site-checks" id="site-checks-wrap" hidden>
+            <figcaption>Check it works</figcaption>
+            <pre class="file-body" id="site-checks"></pre>
+          </figure>
+        </div>
       </div>
-      <div class="site-files" id="site-files" hidden></div>
-      <figure class="site-checks" id="site-checks-wrap" hidden>
-        <figcaption>Check it works</figcaption>
-        <pre class="file-body" id="site-checks"></pre>
-      </figure>
-      <p class="fine">Start with the Mark files: they take minutes on any host that lets you add files or head code. Add the Gate if your domain runs through Cloudflare. Hosted builders (Squarespace, Wix, Webflow): use their own "block AI crawlers" setting where there is one and paste the head tags into code injection. Limits: a real browser driven by software can pass the check, and nothing stops a screenshot.</p>
     </section>
 
     <!-- History -->
     <section class="view" id="view-history" role="tabpanel" hidden>
-      <header class="view-head row">
-        <h1>History</h1>
+      <header class="view-head">
+        <div>
+          <h1>History</h1>
+        </div>
         <button class="quiet danger-text" type="button" id="history-clear">Clear history</button>
       </header>
-      <div class="history-tools">
+      <div class="toolbar">
         <label class="search"><span class="sr-only">Search history</span><input type="search" id="history-search" placeholder="Search your texts and files" autocomplete="off"></label>
         <div class="segmented" role="radiogroup" aria-label="Show" id="history-filter">
           <button type="button" role="radio" data-mode="">All</button>
@@ -217,77 +254,120 @@
           <button type="button" role="radio" data-mode="document">Documents</button>
         </div>
       </div>
-      <div class="history">
-        <ol class="history-list" id="history-list" aria-label="Entries"></ol>
-        <article class="history-detail" id="history-detail" aria-live="polite"></article>
+      <div class="panes history">
+        <ol class="pane history-list" id="history-list" aria-label="Entries"></ol>
+        <article class="pane history-detail" id="history-detail" aria-live="polite"></article>
       </div>
     </section>
 
     <!-- Keys -->
     <section class="view" id="view-keys" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Font keys</h1>
-        <p>Normally every web text gets a brand-new font. A font key rebuilds the same font every time, so a site can host one font file for many texts. Anyone with the key can decode those texts, so keep it private like a password.</p>
+        <div>
+          <h1>Font keys</h1>
+          <p>Normally every web text gets a brand-new font. A font key rebuilds the same font every time, so a site can host one font file for many texts. Anyone with the key can decode those texts, so keep it private like a password.</p>
+        </div>
       </header>
-      <label class="switch big"><input type="checkbox" id="keys-enabled"><span class="track"></span><span><strong>Use a font key for web texts</strong> The selected key below is used for every new web text.</span></label>
-      <ul class="key-list" id="key-list" aria-label="Saved keys"></ul>
-      <div class="key-forms">
-        <form id="key-new" class="key-form">
-          <h2>New key</h2>
-          <label for="key-new-label">Name <span class="opt">optional</span></label>
-          <input id="key-new-label" type="text" maxlength="60" placeholder="My blog" autocomplete="off">
-          <button class="quiet" type="submit">Create key</button>
-        </form>
-        <form id="key-import" class="key-form">
-          <h2>Key from another computer</h2>
-          <label for="key-import-code">Key</label>
-          <input id="key-import-code" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters">
-          <label for="key-import-label">Name <span class="opt">optional</span></label>
-          <input id="key-import-label" type="text" maxlength="60" autocomplete="off">
-          <button class="quiet" type="submit">Add key</button>
-        </form>
+      <div class="panes keys">
+        <div class="pane">
+          <div class="pane-head">Saved keys</div>
+          <div class="pane-body">
+            <label class="switch"><input type="checkbox" id="keys-enabled"><span class="track"></span><span><strong>Use a font key for web texts</strong> The selected key below is used for every new web text.</span></label>
+          </div>
+          <ul class="key-list" id="key-list" aria-label="Saved keys"></ul>
+        </div>
+        <div class="pane">
+          <form id="key-new" class="key-form">
+            <h2>New key</h2>
+            <label for="key-new-label">Name <span class="opt">optional</span></label>
+            <input id="key-new-label" type="text" maxlength="60" placeholder="My blog" autocomplete="off">
+            <button class="quiet" type="submit">Create key</button>
+          </form>
+          <form id="key-import" class="key-form">
+            <h2>Key from another computer</h2>
+            <label for="key-import-code">Key</label>
+            <input id="key-import-code" type="text" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" spellcheck="false" autocapitalize="characters">
+            <label for="key-import-label">Name <span class="opt">optional</span></label>
+            <input id="key-import-label" type="text" maxlength="60" autocomplete="off">
+            <button class="quiet" type="submit">Add key</button>
+          </form>
+        </div>
       </div>
     </section>
 
     <!-- Settings -->
     <section class="view" id="view-settings" role="tabpanel" hidden>
       <header class="view-head">
-        <h1>Settings</h1>
+        <div>
+          <h1>Settings</h1>
+        </div>
       </header>
-      <div class="settings">
+      <div class="settings-list">
         <section class="setting">
-          <h2>Appearance</h2>
-          <div class="segmented" role="radiogroup" aria-label="Theme" id="theme-choice">
-            <button type="button" role="radio" data-theme-choice="system">Match system</button>
-            <button type="button" role="radio" data-theme-choice="light">Light</button>
-            <button type="button" role="radio" data-theme-choice="dark">Dark</button>
+          <div class="setting-label">
+            <h2>Appearance</h2>
+            <p>Text size changes every screen. Ctrl + and Ctrl − do the same, and Ctrl 0 goes back to 100%.</p>
+          </div>
+          <div class="setting-body">
+            <div class="option-row">
+              <span class="control-label" id="settings-theme">Theme</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="settings-theme" id="theme-choice">
+                <button type="button" role="radio" data-theme-choice="system">Match system</button>
+                <button type="button" role="radio" data-theme-choice="light">Light</button>
+                <button type="button" role="radio" data-theme-choice="dark">Dark</button>
+              </div>
+            </div>
+            <div class="option-row">
+              <span class="control-label" id="settings-text-size">Text size</span>
+              <div class="text-size" role="group" aria-labelledby="settings-text-size">
+                <button type="button" class="step smaller" data-text-step="-1" aria-label="Smaller text" title="Smaller text (Ctrl −)">A</button>
+                <button type="button" class="text-size-value" data-text-reset title="Back to 100% (Ctrl 0)">100%</button>
+                <button type="button" class="step larger" data-text-step="1" aria-label="Larger text" title="Larger text (Ctrl +)">A</button>
+              </div>
+            </div>
           </div>
         </section>
         <section class="setting">
-          <h2>History</h2>
-          <label class="switch"><input type="checkbox" id="keep-history"><span class="track"></span><span><strong>Keep a history</strong> Saves what you obscure in a local database so you can copy it again later.</span></label>
-        </section>
-        <section class="setting">
-          <h2>Rights line</h2>
-          <label class="switch"><input type="checkbox" id="notice-enabled"><span class="track"></span><span><strong>Add a visible rights line under web embeds</strong> Plain text under your obscured text. Unlike the obscured words, machines are meant to read it.</span></label>
-          <label class="sr-only" for="notice-text">Notice text</label>
-          <textarea id="notice-text" class="notice" rows="3" maxlength="1000"></textarea>
-          <button class="link" type="button" id="notice-reset">Reset to the default wording</button>
-        </section>
-        <section class="setting">
-          <h2>Template font</h2>
-          <p class="setting-text">Cipher fonts are drawn from this font's letter shapes.</p>
-          <p class="font-current" id="font-current"></p>
-          <p class="error-text" id="font-error" hidden></p>
-          <div class="output-buttons">
-            <button class="quiet" type="button" id="font-pick">Choose a font file</button>
-            <button class="quiet" type="button" id="font-bundled">Use the bundled font</button>
+          <div class="setting-label">
+            <h2>History</h2>
+          </div>
+          <div class="setting-body">
+            <label class="switch"><input type="checkbox" id="keep-history"><span class="track"></span><span><strong>Keep a history</strong> Saves what you obscure in a local database so you can copy it again later.</span></label>
           </div>
         </section>
         <section class="setting">
-          <h2>About</h2>
-          <p class="setting-text" id="about-text"></p>
-          <p class="setting-text">The bundled template font is Liberation Sans, licensed under the GNU GPL v2 with the font embedding exception. Generated fonts carry their own names.</p>
+          <div class="setting-label">
+            <h2>Rights line</h2>
+          </div>
+          <div class="setting-body">
+            <label class="switch"><input type="checkbox" id="notice-enabled"><span class="track"></span><span><strong>Add a visible rights line under web embeds</strong> Plain text under your obscured text. Unlike the obscured words, machines are meant to read it.</span></label>
+            <label class="sr-only" for="notice-text">Notice text</label>
+            <textarea id="notice-text" class="notice" rows="3" maxlength="1000"></textarea>
+            <button class="link" type="button" id="notice-reset">Reset to the default wording</button>
+          </div>
+        </section>
+        <section class="setting">
+          <div class="setting-label">
+            <h2>Template font</h2>
+            <p>Cipher fonts are drawn from this font's letter shapes.</p>
+          </div>
+          <div class="setting-body">
+            <p class="font-current" id="font-current"></p>
+            <p class="error-text" id="font-error" hidden></p>
+            <div class="output-buttons">
+              <button class="quiet" type="button" id="font-pick">Choose a font file</button>
+              <button class="quiet" type="button" id="font-bundled">Use the bundled font</button>
+            </div>
+          </div>
+        </section>
+        <section class="setting">
+          <div class="setting-label">
+            <h2>About</h2>
+          </div>
+          <div class="setting-body">
+            <p class="setting-text" id="about-text"></p>
+            <p class="setting-text">Copyright 2026 Fazmin Nizam. Licensed under the Apache License 2.0. The bundled template font is Liberation Sans, licensed under the GNU GPL v2 with the font embedding exception. Generated fonts carry their own names.</p>
+          </div>
         </section>
       </div>
     </section>
@@ -305,6 +385,7 @@
 </dialog>
 <div class="drag-veil" id="drag-veil" hidden><p>Drop to protect this document</p></div>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<p class="sr-only" id="text-size-live" aria-live="polite"></p>
 <script type="module" src="app.js"></script>
 </body>
 </html>

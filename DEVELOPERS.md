@@ -65,7 +65,12 @@ font file with new text.
 it again or edit it. It can be turned off and cleared in Settings.
 
 **Light and dark themes**: follow the system or pick one; the toggle sits at
-the bottom of the sidebar. The saved theme is applied before first paint.
+the bottom of the sidebar. **Text size** runs from 80% to 150% (A buttons in the
+sidebar and Settings, or Ctrl +, Ctrl − and Ctrl 0). The stylesheet sizes
+everything in rem, so one `--text-scale` variable on the root scales text and
+spacing together, and container queries switch to the compact sidebar and a
+single column sooner at large sizes. The saved theme and text size are applied
+before first paint.
 
 ## Run it
 
@@ -110,7 +115,7 @@ Run on 4 December 2026 (each run builds new random fonts, so figures move a few 
 | --- | --- |
 | `cargo test` | 50 engine tests and 5 database tests pass |
 | `node --test tests/gate.test.mjs` | 5 of 5 pass |
-| `node tests/app.e2e.mjs` | 9 of 9 steps pass |
+| `node tests/app.e2e.mjs` | 10 of 10 steps pass |
 | `tests/redteam.py`, v0.2 Shards | per-glyph lookup 3.9%, shard-aware vote 79.0%, render + match 99.4%, normaliser 0% (3 December: 9.7%, 73.9%, 99.7%, 0%) |
 | `tests/redteam.py`, v0.1 font | 100% on every decoder except the normaliser (0%) |
 | Time split | see the table above |

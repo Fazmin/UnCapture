@@ -57,22 +57,26 @@ pub fn run() {
             let fonts = load_fonts(settings.template_path.as_deref())?;
             app.manage(AppState { db: Mutex::new(db), fonts: RwLock::new(fonts) });
 
-            // Apply the saved theme before first paint so there is no flash.
-            let (native, script) = match settings.theme.as_str() {
-                "light" => (Some(Theme::Light), "document.documentElement.dataset.theme='light';"),
-                "dark" => (Some(Theme::Dark), "document.documentElement.dataset.theme='dark';"),
-                _ => (
-                    None,
-                    "document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';",
-                ),
+            // Apply the saved theme and text size before first paint so nothing jumps.
+            // The script can run before the page has a root element, so it waits for one.
+            let (native, theme) = match settings.theme.as_str() {
+                "light" => (Some(Theme::Light), "'light'"),
+                "dark" => (Some(Theme::Dark), "'dark'"),
+                _ => (None, "matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'"),
             };
+            let scale = f64::from(settings.text_size) / 100.0;
+            let script = format!(
+                "(function(){{function a(){{var d=document.documentElement;if(!d)return false;\
+                 d.dataset.theme={theme};d.style.setProperty('--text-scale','{scale}');return true}}\
+                 if(!a())new MutationObserver(function(_,o){{if(a())o.disconnect()}}).observe(document,{{childList:true}})}})();"
+            );
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("UnCapture")
                 .inner_size(1180.0, 800.0)
                 .min_inner_size(900.0, 640.0)
                 .center()
                 .theme(native)
-                .initialization_script(script)
+                .initialization_script(&script)
                 .build()?;
             Ok(())
         })
