@@ -1,0 +1,289 @@
+// End-to-end test of the browser demo (site/), in headless Chrome or Edge.
+//
+// Build the demo first (site/build.sh), then:
+//   node tests/site.e2e.mjs [site-dir]          default: target/site
+// Set CHROME to the browser's path if it isn't found. Screenshots and the
+// downloaded PDF go to target/site-e2e.
+//
+// It serves the site on localhost, drives the real page over the DevTools
+// protocol and runs every mode: Social, Web (with time split and a font key),
+// Document (a real PDF, then a damaged one, which must not break the engine),
+// Your site, history, and a reload to check that settings and history persist.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { extname, join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+
+const SITE = resolve(process.argv[2] ?? join("target", "site"));
+const OUT = resolve("target", "site-e2e");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+if (!existsSync(join(SITE, "pkg"))) throw new Error(`Build the demo first (site/build.sh): ${SITE}/pkg is missing`);
+rmSync(OUT, { recursive: true, force: true });
+mkdirSync(join(OUT, "downloads"), { recursive: true });
+
+const browserPath = [
+  process.env.CHROME,
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+].find((p) => p && existsSync(p));
+if (!browserPath) throw new Error("No Chrome or Edge found. Set CHROME to its path.");
+
+// ---------- static server ----------
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".svg": "image/svg+xml", ".png": "image/png", ".txt": "text/plain" };
+const server = createServer((req, res) => {
+  const path = decodeURIComponent(new URL(req.url, "http://x").pathname);
+  const file = join(SITE, path.endsWith("/") ? `${path}index.html` : path);
+  if (!file.startsWith(SITE) || !existsSync(file)) return res.writeHead(404).end();
+  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const URL_ = `http://127.0.0.1:${server.address().port}/`;
+
+// ---------- browser ----------
+
+const PORT = 9300 + Math.floor(Math.random() * 600);
+const profile = join(tmpdir(), `uncapture-site-e2e-${PORT}`);
+const browser = spawn(browserPath, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "--headless=new", "--no-first-run", "--window-size=1440,900", "about:blank"], { stdio: "ignore" });
+
+async function json(path, method = "GET") {
+  for (let i = 0; i < 100; i++) {
+    try {
+      return await (await fetch(`http://127.0.0.1:${PORT}${path}`, { method })).json();
+    } catch {
+      await sleep(100);
+    }
+  }
+  throw new Error("The browser didn't start");
+}
+
+function connect(wsUrl) {
+  const ws = new WebSocket(wsUrl);
+  let seq = 0;
+  const pending = new Map();
+  const handlers = [];
+  ws.onmessage = ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+    } else if (msg.method) for (const h of handlers) h(msg);
+  };
+  return new Promise((ready) => {
+    ws.onopen = () =>
+      ready({
+        send: (method, params = {}) =>
+          new Promise((resolve, reject) => {
+            const id = ++seq;
+            pending.set(id, { resolve, reject });
+            ws.send(JSON.stringify({ id, method, params }));
+          }),
+        on: (h) => handlers.push(h),
+        close: () => ws.close(),
+      });
+  });
+}
+
+const version = await json("/json/version");
+const top = await connect(version.webSocketDebuggerUrl);
+await top.send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: join(OUT, "downloads") });
+await top.send("Browser.grantPermissions", { origin: URL_.slice(0, -1), permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"] });
+const target = await json(`/json/new?about:blank`, "PUT");
+const page = await connect(target.webSocketDebuggerUrl);
+
+const problems = [];
+page.on((m) => {
+  if (m.method === "Runtime.exceptionThrown") problems.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text);
+  if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") problems.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
+});
+await page.send("Runtime.enable");
+await page.send("Page.enable");
+await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
+async function js(expression, ms = 15000) {
+  let timer;
+  const late = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error(`The page didn't answer within ${ms} ms: ${expression}`)), ms)));
+  const r = await Promise.race([page.send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }), late]).finally(() => clearTimeout(timer));
+  if (r.exceptionDetails) throw new Error(`${expression}\n→ ${r.exceptionDetails.exception?.description ?? r.exceptionDetails.text}`);
+  return r.result.value;
+}
+
+async function until(expression, what, ms = 30000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await js(expression).catch(() => false)) return;
+    await sleep(100);
+  }
+  throw new Error(`Timed out waiting for ${what}`);
+}
+
+async function shot(name) {
+  const { data } = await page.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(join(OUT, `${name}.png`), Buffer.from(data, "base64"));
+}
+
+const toasts = () => js(`[...document.querySelectorAll(".toast")].map(t => (t.classList.contains("error") ? "ERROR: " : "") + t.textContent)`);
+const type = (id, text) => js(`(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(text)}; el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+const click = (selector) => js(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const view = (name) => click(`.nav[data-view="${name}"]`);
+
+/** A real mouse click: file pickers only open with user activation, which el.click() lacks. */
+async function mouseClick(selector) {
+  const { x, y } = await js(`(() => { const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  for (const type of ["mousePressed", "mouseReleased"]) await page.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+}
+
+let chooserWaiter = null;
+page.on((m) => m.method === "Page.fileChooserOpened" && chooserWaiter?.(m.params));
+
+async function chooseFile(path, trigger) {
+  await page.send("Page.setInterceptFileChooserDialog", { enabled: true });
+  const opened = new Promise((resolve, reject) => {
+    chooserWaiter = resolve;
+    setTimeout(() => reject(new Error("The file chooser didn't open")), 10000);
+  });
+  await mouseClick(trigger);
+  const { backendNodeId } = await opened;
+  await page.send("DOM.setFileInputFiles", { files: [path], backendNodeId });
+}
+
+let step = 0;
+async function check(name, fn) {
+  step++;
+  await fn();
+  console.log(`ok ${step} - ${name}`);
+}
+
+try {
+  // A real PDF with selectable text, printed by the browser itself.
+  const sample = join(OUT, "sample.pdf");
+  await page.send("Page.navigate", { url: `data:text/html,<h1>Field notes</h1><p>${"The quick brown fox jumps over the lazy dog. ".repeat(12)}</p>` });
+  await sleep(500);
+  writeFileSync(sample, Buffer.from((await page.send("Page.printToPDF")).data, "base64"));
+  const broken = join(OUT, "broken.pdf");
+  writeFileSync(broken, "%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\nxref\n0 9999999\ntrailer << /Root 1 0 R /Size 3 >>\n%%EOF");
+
+  await check("the page starts with the engine loaded", async () => {
+    await page.send("Page.navigate", { url: URL_ });
+    await until(`document.getElementById("about-text")?.textContent.includes("browser demo")`, "start-up");
+    assert.match(await js(`document.querySelector(".local-note").textContent`), /Browser demo/);
+  });
+
+  const post = "Writing this by hand, for people. Scrapers get nothing useful.";
+  await check("Social post scrambles copied text", async () => {
+    await view("social");
+    await type("social-input", post);
+    await click("#social-go");
+    await until(`!document.getElementById("social-copy").disabled`, "the social result");
+    await sleep(800);
+    const scraped = await js(`document.getElementById("social-lens").textContent`);
+    assert.notEqual(scraped, post);
+    assert.match(await js(`document.getElementById("social-line").textContent`), /scrambled underneath/);
+    const shown = await toasts();
+    assert.ok(shown.some((t) => t.startsWith("Copied")), `copied to the clipboard: ${JSON.stringify(shown)}`);
+    await shot("1-social");
+  });
+
+  await check("Web page makes a font and embed code", async () => {
+    await view("web");
+    await type("web-input", "A paragraph for my blog that people can read and scrapers can't.");
+    await click("#web-go");
+    await until(`!document.getElementById("web-outputs").hidden`, "the web result");
+    assert.match(await js(`document.getElementById("web-codes").textContent`), /^U\+[EF][0-9A-F]{3}/);
+    assert.ok(await js(`document.fonts.check('16px "' + document.getElementById("web-reader").style.fontFamily.split('"')[1] + '"')`), "preview font loaded");
+    await sleep(800);
+    await shot("2-web");
+  });
+
+  await check("Time split shows three frames", async () => {
+    await click("#web-split");
+    await click("#web-go");
+    await until(`document.getElementById("web-reader").children.length === 3`, "three frames");
+    await click("#web-split");
+  });
+
+  await check("a font key is created and used", async () => {
+    await view("keys");
+    await type("key-new-label", "Blog");
+    await js(`document.getElementById("key-new").requestSubmit()`);
+    await until(`document.querySelectorAll("#key-list li").length === 1`, "the new key");
+    await view("web");
+    assert.match(await js(`document.getElementById("web-key-status").textContent`), /Using font key “Blog”/);
+    await click("#web-go");
+    await until(`document.getElementById("web-codes").textContent.length > 0`, "keyed result");
+  });
+
+  await check("Document protects a PDF and downloads it", async () => {
+    await view("document");
+    await chooseFile(sample, "#doc-drop");
+    await until(`!document.getElementById("doc-result").hidden`, "the protected PDF", 60000);
+    assert.match(await js(`document.getElementById("doc-line").textContent`), /redrawn from sample\.pdf/);
+    assert.equal(await js(`document.getElementById("doc-reveal").textContent`), "Download again");
+    for (let i = 0; i < 50 && !readdirSync(join(OUT, "downloads")).includes("sample (protected).pdf"); i++) await sleep(100);
+    const pdf = readFileSync(join(OUT, "downloads", "sample (protected).pdf"));
+    assert.equal(pdf.subarray(0, 5).toString(), "%PDF-");
+    await shot("3-document");
+  });
+
+  await check("a damaged PDF shows an error and the engine keeps working", async () => {
+    await click("#doc-again");
+    await chooseFile(broken, "#doc-drop");
+    await until(`!document.getElementById("doc-drop").hidden && document.getElementById("doc-busy").hidden`, "the error", 60000);
+    await until(`[...document.querySelectorAll(".toast.error")].some(t => /broken\\.pdf|PDF/.test(t.textContent))`, "an error toast");
+    await view("social");
+    await type("social-input", "Still working after that?");
+    await click("#social-go");
+    // The reader shows the new result; the stored text differs but displays the same words.
+    await until(`document.getElementById("social-lens").textContent.length > 0 && !/ 5d characters/.test(document.getElementById("social-line").textContent)`, "social after the error");
+  });
+
+  await check("Your site makes the Mark files and the Gate", async () => {
+    await view("site");
+    await js(`document.getElementById("site-url").value = "https://example.com"; document.getElementById("site-holder").value = "Example Writer"`);
+    await js(`document.getElementById("site-form").requestSubmit()`);
+    await until(`document.querySelectorAll("#site-files .site-file").length > 3`, "site files");
+    assert.ok(await js(`[...document.querySelectorAll(".file-name")].some(n => n.textContent === "robots.txt")`));
+  });
+
+  await check("history lists every run and rebuilds a web entry", async () => {
+    await view("history");
+    await until(`document.querySelectorAll("#history-list li").length >= 5`, "history entries");
+    await js(`[...document.querySelectorAll(".history-item")].find(b => b.textContent.includes("A paragraph for my blog")).click()`);
+    await until(`[...document.querySelectorAll("#history-detail button")].some(b => b.textContent === "Copy embed code")`, "the web entry");
+    await shot("4-history");
+  });
+
+  await check("settings, keys and history survive a reload", async () => {
+    await view("settings");
+    await click('[data-text-step="1"]');
+    // Drafts save 700 ms after typing stops, as in the desktop app.
+    await until(`JSON.parse(localStorage.getItem("uncapture.settings")).draft_social === "Still working after that?"`, "the draft to save");
+    await page.send("Page.reload");
+    await until(`document.getElementById("about-text")?.textContent.includes("browser demo")`, "start-up after reload");
+    assert.equal(await js(`document.querySelector("[data-text-reset]").textContent`), "110%");
+    assert.equal(await js(`document.getElementById("view-settings").hidden`), false);
+    assert.equal(await js(`document.getElementById("social-input").value`), "Still working after that?");
+    await view("history");
+    await until(`document.querySelectorAll("#history-list li").length >= 5`, "history after reload");
+    await view("keys");
+    assert.equal(await js(`document.querySelectorAll("#key-list li").length`), 1);
+  });
+
+  const unexpected = problems.filter((p) => !/unreachable|RuntimeError/.test(p));
+  assert.deepEqual(unexpected, [], "no errors in the page");
+  console.log(`\nAll ${step} checks passed. Screenshots: ${OUT}`);
+} finally {
+  page.close();
+  top.close();
+  browser.kill();
+  server.close();
+  await sleep(300);
+  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+}

@@ -126,6 +126,32 @@ base64-encoded Developer ID Application `.p12`), `APPLE_CERTIFICATE_PASSWORD`,
 See [Tauri's macOS signing guide](https://v2.tauri.app/distribute/sign/macos/).
 The Windows installer is unsigned and may trigger a SmartScreen warning.
 
+### Browser demo
+
+The [browser demo](https://fazmin.github.io/UnCapture/) is the desktop UI running
+on GitHub Pages. `ui/` is used unchanged. `site/browser.js` stands in for the
+Tauri commands: it keeps settings, font keys and history in the browser's local
+storage and turns save dialogs into downloads. The engine is `uncapture-core`
+compiled to WebAssembly through `crates/uncapture-wasm`, and it runs in a worker
+(`site/worker.js`). WebAssembly can't unwind, so a panic stops that worker's
+instance. `browser.js` then starts a fresh worker and shows an error.
+
+To build and test it locally:
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version <the wasm-bindgen version in Cargo.lock> --locked
+site/build.sh                      # writes target/site
+python -m http.server -d target/site 8000   # then open http://localhost:8000
+node tests/site.e2e.mjs            # every mode, end to end, in headless Chrome or Edge
+```
+
+The [Browser demo workflow](https://github.com/Fazmin/UnCapture/actions/workflows/pages.yml)
+rebuilds and publishes it whenever `ui/`, `site/`, `crates/` or `assets/` change on
+`main`. One-time setup: **Settings → Pages → Source: GitHub Actions**. When you
+add a command to `src-tauri/src/commands.rs`, add the same command to
+`site/browser.js`. If you don't, the demo shows "The browser demo doesn't support …".
+
 ### Tests and measurements
 
 ```sh
@@ -137,6 +163,7 @@ node tests/render-check.mjs                  # pixel fidelity in headless Chrome
 node tests/timesplit-check.mjs [--dark]      # time split screenshots, live and per frame, in headless Chrome
 python tests/timesplit_eval.py target/timesplit [--vlm URL MODEL]   # OCR, render + match, perceived contrast (needs rapidocr_onnxruntime)
 node tests/app.e2e.mjs                       # the real app over WebView2 (see the file for the isolated build)
+node tests/site.e2e.mjs                      # the browser demo in headless Chrome (build it with site/build.sh first)
 cargo run --release -p uncapture-core --example bench_pdf -- 110 out.pdf
 cargo run -p uncapture-core --example site_files -- https://example.com out-dir
 ```
@@ -150,6 +177,7 @@ Run on 4 December 2026 (each run builds new random fonts, so figures move a few 
 | `cargo test` | 50 engine tests and 5 database tests pass |
 | `node --test tests/gate.test.mjs` | 5 of 5 pass |
 | `node tests/app.e2e.mjs` | 10 of 10 steps pass |
+| `node tests/site.e2e.mjs` | 10 of 10 checks pass (9 December 2026) |
 | `tests/redteam.py`, v0.2 Shards | per-glyph lookup 3.9%, shard-aware vote 79.0%, render + match 99.4%, normaliser 0% (3 December: 9.7%, 73.9%, 99.7%, 0%) |
 | `tests/redteam.py`, v0.1 font | 100% on every decoder except the normaliser (0%) |
 | Time split | see the table above |
@@ -175,7 +203,9 @@ src-tauri/               the desktop shell
   src/db.rs              SQLite store: settings, font keys, history (migrations via user_version)
   src/commands.rs        commands the UI calls; dialogs and clipboard run in Rust
   src/lib.rs             window setup, theme, drag and drop
+crates/uncapture-wasm/   the engine for the browser demo (wasm-bindgen wrappers, same JSON as the commands)
 ui/                      index.html, styles.css, app.js
+site/                    the browser demo: browser.js (commands in the browser), worker.js, build.sh
 assets/icon.svg          source for the app icons (cargo tauri icon assets/icon.svg -o src-tauri/icons)
 ```
 
