@@ -968,6 +968,7 @@ async function start() {
   $("notice-enabled").checked = boot.settings.noticeEnabled;
   $("notice-text").value = boot.settings.noticeText;
   $("notice-text").disabled = !boot.settings.noticeEnabled;
+  $("app-version").textContent = `Version ${boot.version}`;
   $("about-text").textContent = `UnCapture ${boot.version}. Your settings, keys and history are stored in ${boot.dataDir}.`;
   if (boot.font.error) toast(boot.font.error, true);
   showView(boot.settings.lastView, { save: false });

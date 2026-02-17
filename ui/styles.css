@@ -134,6 +134,10 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
 .theme-toggle svg { width: 1.125rem; height: 1.125rem; flex: none; }
 :root[data-theme="light"] .theme-toggle .sun, :root[data-theme="dark"] .theme-toggle .moon { display: none; }
 .local-note { margin: 0; color: var(--faint); font-size: var(--fs-xs); }
+.app-meta { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: .5rem; color: var(--faint); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.gh-link { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; color: var(--muted); }
+.gh-link:hover { color: var(--ink); background: var(--hover); }
+.gh-link svg { width: 1.125rem; height: 1.125rem; }
 
 /* ---------- Stage and panes ---------- */
 .stage { container: stage / inline-size; height: 100vh; overflow: auto; }
@@ -396,7 +400,8 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
   .rail .text-size .smaller { order: 1; }
   .rail .text-size-value { border-inline: 0 !important; border-block: 1px solid var(--line) !important; font-size: var(--fs-xs); }
   .theme-toggle { justify-content: center; padding: 0; }
-  .local-note { display: none; }
+  .local-note, #app-version { display: none; }
+  .app-meta { justify-content: center; }
 }
 @container stage (max-width: 52rem) {
   .view { height: auto; min-height: 100%; }
