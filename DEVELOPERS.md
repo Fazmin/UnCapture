@@ -92,6 +92,38 @@ cargo test           # engine and database tests
 
 `cargo run -p uncapture` also works for a quick debug run.
 
+### Release installers
+
+The [desktop installer workflow](https://github.com/Fazmin/uncapture/actions/workflows/release.yml)
+builds a universal macOS `.dmg` (Apple Silicon and Intel) and a Windows x64
+`-setup.exe`. Once the workflow is on `main`, use **Run workflow** in GitHub
+Actions (or `gh workflow run release.yml`) to try both builds without creating a
+release. Download the installers from the completed run's **Artifacts**.
+
+To release, make sure the workspace version in `Cargo.toml` and the app version
+in `src-tauri/tauri.conf.json` match. When bumping them, run
+`cargo update --workspace` and commit the updated `Cargo.lock` too. Push the
+release commit to `main`, then tag that commit with the matching version:
+
+```sh
+git tag -a v0.1.0 -m "UnCapture v0.1.0"
+git push origin v0.1.0
+```
+
+GitHub runs the Rust tests and builds both installers. Only when both succeed
+does it attach them to a draft in [Releases](https://github.com/Fazmin/uncapture/releases).
+Check the installers and release notes, then click **Publish release** to make
+the downloads visible. A tag such as `v0.2.0-beta.1` creates a prerelease if
+the app version matches it.
+
+Manual builds and releases without Apple credentials use an ad-hoc signature
+on macOS, so Gatekeeper can still block the first launch. To sign and notarize
+tagged releases, add the GitHub Actions secrets `APPLE_CERTIFICATE` (the
+base64-encoded Developer ID Application `.p12`), `APPLE_CERTIFICATE_PASSWORD`,
+`APPLE_ID`, `APPLE_PASSWORD` (an app-specific password), and `APPLE_TEAM_ID`.
+See [Tauri's macOS signing guide](https://v2.tauri.app/distribute/sign/macos/).
+The Windows installer is unsigned and may trigger a SmartScreen warning.
+
 ### Tests and measurements
 
 ```sh

@@ -6,6 +6,10 @@ Everything runs on your own computer. There are no accounts, nothing is uploaded
 
 > **Heads up: this is a work in progress.** It's not finished, so you'll probably hit a bug or two. Some features are experimental and are marked that way below. Feedback is very welcome.
 
+## Download
+
+Published installers are available on [GitHub Releases](https://github.com/Fazmin/uncapture/releases). Use the `.dmg` for macOS (Apple Silicon or Intel) or the `-setup.exe` for Windows x64.
+
 ---
 
 ## The main tools
@@ -105,7 +109,7 @@ All of the app's automated checks pass: 50 engine tests, 5 database tests, 5 Gat
 
 We'd rather say this up front:
 - **Screenshots and OCR still work.** If people can read it on screen, a screenshot plus text recognition can too. Time split is our first attempt at this, and it's experimental.
-- **Screen readers can't read protected text.** This is the biggest open problem, and the main reason we haven't released it yet.
+- **Screen readers can't read protected text.** This is the biggest open problem.
 - **Determined attackers can get through.** UnCapture stops the cheap, general-purpose tools. Someone who builds a tool specifically against it can still recover a lot of the text.
 - **Emoji and non-Latin scripts** (Chinese, for example) aren't protected. The app tells you how many characters were left as they are.
 
@@ -119,7 +123,7 @@ We'd rather say this up front:
 
 ## Where your data lives
 
-Settings, font keys and history (if it's on) are stored on your computer in `%APPDATA%\app.uncapture.desktop`. The About section in Settings shows the exact folder. Clearing history really deletes it.
+Settings, font keys and history (if it's on) are stored on your computer: in `%APPDATA%\app.uncapture.desktop` on Windows and `~/Library/Application Support/app.uncapture.desktop` on macOS. The About section in Settings shows the exact folder. Clearing history really deletes it.
 
 ## Feedback
 

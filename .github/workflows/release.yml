@@ -1,0 +1,147 @@
+name: Build desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installers-${{ github.ref }}
+
+jobs:
+  build:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS (Apple Silicon and Intel)
+            runner: macos-15
+            rust-targets: aarch64-apple-darwin x86_64-apple-darwin
+            artifact: macos-universal
+            installer: target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - platform: Windows (x64)
+            runner: windows-2025
+            rust-targets: x86_64-pc-windows-msvc
+            artifact: windows-x64
+            installer: target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        env:
+          RUST_TARGETS: ${{ matrix.rust-targets }}
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          read -ra targets <<< "$RUST_TARGETS"
+          rustup target add "${targets[@]}"
+
+      - name: Check release version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          node <<'JS'
+          const { execFileSync } = require('node:child_process');
+          const { readFileSync } = require('node:fs');
+          const metadata = JSON.parse(execFileSync('cargo', ['metadata', '--locked', '--no-deps', '--format-version', '1']));
+          const version = metadata.packages.find(pkg => pkg.name === 'uncapture').version;
+          const configVersion = JSON.parse(readFileSync('src-tauri/tauri.conf.json', 'utf8')).version;
+          if (configVersion !== version) {
+            throw new Error(`Tauri version (${configVersion}) must match Cargo version (${version}).`);
+          }
+          if (process.env.EVENT_NAME === 'push' && process.env.REF_NAME !== `v${version}`) {
+            throw new Error(`Tag ${process.env.REF_NAME} must match the app version (v${version}).`);
+          }
+          JS
+
+      - name: Run Rust tests
+        run: cargo test --workspace --locked
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version 2.10.0 --locked
+
+      - name: Build universal macOS DMG
+        if: runner.os == 'macOS'
+        env:
+          APPLE_CERTIFICATE: ${{ github.event_name == 'push' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ github.event_name == 'push' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ github.event_name == 'push' && secrets.APPLE_ID || '' }}
+          APPLE_PASSWORD: ${{ github.event_name == 'push' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name == 'push' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          if [[ -n "$APPLE_CERTIFICATE$APPLE_CERTIFICATE_PASSWORD$APPLE_ID$APPLE_PASSWORD$APPLE_TEAM_ID" ]]; then
+            : "${APPLE_CERTIFICATE:?Missing Apple signing certificate}"
+            : "${APPLE_CERTIFICATE_PASSWORD:?Missing Apple certificate password}"
+            : "${APPLE_ID:?Missing Apple ID}"
+            : "${APPLE_PASSWORD:?Missing Apple app-specific password}"
+            : "${APPLE_TEAM_ID:?Missing Apple team ID}"
+          else
+            unset APPLE_CERTIFICATE APPLE_CERTIFICATE_PASSWORD APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
+            export APPLE_SIGNING_IDENTITY=-
+          fi
+          cargo tauri build --target universal-apple-darwin --bundles dmg -- --locked
+
+      - name: Build Windows x64 installer
+        if: runner.os == 'Windows'
+        run: cargo tauri build --target x86_64-pc-windows-msvc --bundles nsis -- --locked
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.installer }}
+          overwrite: true
+          if-no-files-found: error
+
+  release:
+    name: Create or update draft release
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: installers
+
+      - name: Attach both installers to the draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          mac=(installers/macos-universal/*.dmg)
+          windows=(installers/windows-x64/*-setup.exe)
+          if (( ${#mac[@]} != 1 || ${#windows[@]} != 1 )); then
+            echo "::error::Expected exactly one macOS DMG and one Windows installer."
+            exit 1
+          fi
+          assets=("${mac[0]}" "${windows[0]}")
+
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" != true ]]; then
+              echo "::error::Release $TAG is already published; refusing to replace its installers."
+              exit 1
+            fi
+            gh release upload "$TAG" --clobber "${assets[@]}"
+          else
+            options=()
+            [[ "${TAG%%+*}" != *-* ]] || options+=(--prerelease)
+            gh release create "$TAG" "${assets[@]}" --verify-tag --draft --generate-notes "${options[@]}"
+          fi

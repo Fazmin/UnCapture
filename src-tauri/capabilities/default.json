@@ -1,7 +1,13 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window may use events and its own app commands. Dialogs and file opening run in Rust, so no plugin permissions are granted to the page.",
+  "description": "The main window may use events, its own app commands, and open the project repository in the default browser. Dialogs and file opening run in Rust.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/Fazmin/UnCapture" }]
+    }
+  ]
 }
