@@ -96,25 +96,27 @@ cargo test           # engine and database tests
 
 The [desktop installer workflow](https://github.com/Fazmin/uncapture/actions/workflows/release.yml)
 builds a universal macOS `.dmg` (Apple Silicon and Intel) and a Windows x64
-`-setup.exe`. Once the workflow is on `main`, use **Run workflow** in GitHub
-Actions (or `gh workflow run release.yml`) to try both builds without creating a
-release. Download the installers from the completed run's **Artifacts**.
-
-To release, make sure the workspace version in `Cargo.toml` and the app version
-in `src-tauri/tauri.conf.json` match. When bumping them, run
-`cargo update --workspace` and commit the updated `Cargo.lock` too. Push the
-release commit to `main`, then tag that commit with the matching version:
+`-setup.exe`. To release from a clean checkout of `main` with push access to
+`origin`, run:
 
 ```sh
-git tag -a v0.1.0 -m "UnCapture v0.1.0"
-git push origin v0.1.0
+cargo app-release
 ```
 
-GitHub runs the Rust tests and builds both installers. Only when both succeed
-does it attach them to a draft in [Releases](https://github.com/Fazmin/uncapture/releases).
-Check the installers and release notes, then click **Publish release** to make
-the downloads visible. A tag such as `v0.2.0-beta.1` creates a prerelease if
-the app version matches it.
+The first run pushes `v0.1.13`. Once the current version has a tag on `origin`,
+the next run bumps the patch version (for example, `0.1.13` to `0.1.14`),
+updates both manifests and `Cargo.lock`, and commits those changes with your
+Git identity. The command pushes `main` and the release tag together. If the
+push is rejected, fix the cause and rerun to retry the same local tag.
+
+GitHub tests and builds both installers, then attaches them to a draft in
+[Releases](https://github.com/Fazmin/uncapture/releases). Check the installers
+and release notes, then click **Publish release** to make the downloads visible.
+
+Use `cargo app-release --dry-run` to see which version would be tagged without
+committing, tagging, or pushing. To test the builds without creating a release,
+use **Run workflow** in GitHub Actions (or `gh workflow run release.yml`)
+and download the installers from the run's **Artifacts**.
 
 Manual builds and releases without Apple credentials use an ad-hoc signature
 on macOS, so Gatekeeper can still block the first launch. To sign and notarize

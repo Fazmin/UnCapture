@@ -1,9 +1,10 @@
 [workspace]
 resolver = "2"
-members = ["crates/uncapture-core", "src-tauri"]
+members = ["crates/uncapture-core", "src-tauri", "tools/release"]
+default-members = ["crates/uncapture-core", "src-tauri"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.13"
 edition = "2021"
 rust-version = "1.80"
 license = "Apache-2.0"

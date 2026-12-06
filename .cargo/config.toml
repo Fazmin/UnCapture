@@ -1,0 +1,2 @@
+[alias]
+app-release = ["run", "--quiet", "--locked", "-p", "uncapture-release", "--"]
