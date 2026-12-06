@@ -10,6 +10,8 @@ Everything runs on your own computer. There are no accounts, nothing is uploaded
 
 Published installers are available on [GitHub Releases](https://github.com/Fazmin/uncapture/releases). Use the `.dmg` for macOS (Apple Silicon or Intel) or the `-setup.exe` for Windows x64.
 
+![UnCapture’s Web page view showing the original text, the readable preview, and the character codes a scraper copies](assets/uncapture-web.webp)
+
 ---
 
 ## The main tools
@@ -23,6 +25,8 @@ Paste your post and UnCapture mixes in three tricks, which you can switch on or 
 - **Backwards chunks.** Short runs of letters are stored back to front, with an instruction that makes your screen flip them the right way round.
 
 The post looks the same, but copied text comes out jumbled. This is the lightest protection in the app: anyone who knows the tricks can undo them, so treat it as a speed bump.
+
+![Social post view showing three scrambling options and what readers and scrapers see](assets/uncapture-social.webp)
 
 ### Web page
 For sites where you can paste HTML, such as WordPress, Squarespace, Webflow or Ghost.
@@ -64,6 +68,8 @@ For your own website. This doesn't scramble anything. It controls who gets in.
   - It gives everyone else a quick one-second browser check.
 
   Readers and search engines see your normal site. It needs your domain to run through Cloudflare, and a real browser driven by software can still get past it.
+
+![Your site view in dark mode showing crawler settings and generated robots.txt and TDMRep files for example.com](assets/uncapture-site.webp)
 
 ---
 
