@@ -6,6 +6,10 @@ Everything runs on your own computer. There are no accounts, nothing is uploaded
 
 > **Heads up: this is a work in progress.** It's not finished, so you'll probably hit a bug or two. Some features are experimental and are marked that way below. Feedback is very welcome.
 
+## Try it in your browser
+
+You can try UnCapture without installing anything at **[fazmin.github.io/UnCapture](https://fazmin.github.io/UnCapture/)**. It's the same app and the same engine, compiled to run in your browser. Your text and files stay in the browser tab and are never uploaded. Settings, font keys and history are kept in your browser's local storage.
+
 ## Download
 
 Published installers are available on [GitHub Releases](https://github.com/Fazmin/uncapture/releases). Use the `.dmg` for macOS (Apple Silicon or Intel) or the `-setup.exe` for Windows x64.
