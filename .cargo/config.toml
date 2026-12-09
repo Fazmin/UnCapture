@@ -1,2 +1,6 @@
 [alias]
 app-release = ["run", "--quiet", "--locked", "-p", "uncapture-release", "--"]
+
+# The browser demo (crates/uncapture-wasm): getrandom uses crypto.getRandomValues.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", 'getrandom_backend="wasm_js"']

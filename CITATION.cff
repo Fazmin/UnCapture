@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use UnCapture in your work, please cite it as below."
+type: software
+title: "UnCapture"
+abstract: "A local desktop app that publishes writing people can read but scrapers find hard to copy, using lookalike characters, invisible characters and per-document split-glyph fonts."
+authors:
+  - family-names: "Nizam"
+    given-names: "Fazmin"
+version: "0.1.13"
+date-released: "2026-12-09"
+license: Apache-2.0
+repository-code: "https://github.com/Fazmin/UnCapture"
+keywords:
+  - anti-scraping
+  - ai-crawlers
+  - font-obfuscation
+  - text-and-data-mining
+  - tauri
+  - rust

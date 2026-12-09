@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/uncapture-core", "src-tauri", "tools/release"]
+members = ["crates/uncapture-core", "crates/uncapture-wasm", "src-tauri", "tools/release"]
 default-members = ["crates/uncapture-core", "src-tauri"]
 
 [workspace.package]

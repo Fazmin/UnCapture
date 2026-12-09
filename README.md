@@ -164,6 +164,25 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md) for the ground rules, which
 
 ---
 
+## Citation
+
+If you use UnCapture in research, writing or another project, please cite it. GitHub's **Cite this repository** button (in the sidebar) gives you APA and BibTeX versions from [CITATION.cff](CITATION.cff), or you can copy this:
+
+```bibtex
+@software{nizam_uncapture_2026,
+  author  = {Nizam, Fazmin},
+  title   = {UnCapture},
+  version = {0.1.13},
+  year    = {2026},
+  url     = {https://github.com/Fazmin/UnCapture},
+  license = {Apache-2.0}
+}
+```
+
+> Nizam, F. (2026). *UnCapture* (Version 0.1.13) [Computer software]. https://github.com/Fazmin/UnCapture
+
+---
+
 ## Licence
 
 UnCapture is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Fazmin Nizam.
