@@ -202,6 +202,19 @@ try {
     await shot("2-web");
   });
 
+  await check("Social post output pasted into Web page is restored first", async () => {
+    // Social copies its result to the clipboard, so this is an easy mistake.
+    const pasted = await js(`document.getElementById("social-reader").textContent`);
+    await type("web-input", `THE CASE AGAINST\n${pasted}`);
+    await click("#web-go");
+    await until(`document.getElementById("web-line").textContent.includes("already been scrambled by Social post")`, "the restore note");
+    const codes = await js(`document.getElementById("web-codes").textContent`);
+    assert.ok(codes.split(" ").every((c) => c === "…" || /^U\+[EF][0-9A-F]{3}$/.test(c)), `only private-use codes: ${codes.slice(0, 80)}`);
+    assert.doesNotMatch(await js(`document.getElementById("web-line").textContent`), /aren't in the font/);
+    await sleep(800);
+    await shot("2b-web-from-social");
+  });
+
   await check("Time split shows three frames", async () => {
     await click("#web-split");
     await click("#web-go");

@@ -150,6 +150,7 @@ struct WebView {
     substituted: usize,
     unsupported: usize,
     glyphs: usize,
+    unscrambled: bool,
     scraped: String,
     codes: String,
 }
@@ -186,6 +187,7 @@ pub fn obscure_web(text: &str, style: &str, key: Option<String>, notice: Option<
         substituted: r.coverage.substituted,
         unsupported: r.coverage.unsupported,
         glyphs: r.glyphs,
+        unscrambled: r.unscrambled,
     })
 }
 
@@ -220,6 +222,7 @@ pub fn rebuild_web(
         substituted,
         unsupported,
         glyphs,
+        unscrambled: false,
     })
 }
 

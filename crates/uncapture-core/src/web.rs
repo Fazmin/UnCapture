@@ -71,6 +71,8 @@ pub struct WebResult {
     /// Glyphs in the font (shards and their composite aliases).
     pub glyphs: usize,
     pub key: Option<String>,
+    /// The text had been through Social post mode and was restored before encoding.
+    pub unscrambled: bool,
 }
 
 enum Token {
@@ -102,7 +104,9 @@ pub fn obscure(text: &str, template: &Template, options: &WebOptions<'_>, rng: &
             "Time split needs a one-off font. Turn off the font key, or turn off time split.".into(),
         ));
     }
-    let text: String = text.nfc().collect();
+    let restored = crate::social::unscramble(text);
+    let unscrambled = restored.is_some();
+    let text: String = restored.as_deref().unwrap_or(text).nfc().collect();
     let reserved: HashSet<u32> = text.chars().map(|c| c as u32).filter(|cp| (0xE000..=0xF8FF).contains(cp)).collect();
     let mut coverage = Coverage::default();
 
@@ -168,7 +172,9 @@ pub fn obscure(text: &str, template: &Template, options: &WebOptions<'_>, rng: &
         }
     };
     let frames = split_frames(&encoded, &font.bytes, options.frames)?;
-    Ok(assemble(font, encoded, frames, coverage, options.key.and_then(keys::parse), options.notice))
+    let mut result = assemble(font, encoded, frames, coverage, options.key.and_then(keys::parse), options.notice);
+    result.unscrambled = unscrambled;
+    Ok(result)
 }
 
 fn private_use(c: char) -> bool {
@@ -352,6 +358,7 @@ fn assemble(font: ShardFont, encoded: String, frames: Vec<String>, coverage: Cov
         document: out.document,
         coverage,
         key,
+        unscrambled: false,
     }
 }
 
@@ -382,6 +389,25 @@ mod tests {
         assert!(r.document.contains("tdm-reservation"));
         let private_use = r.encoded.chars().filter(|&c| pua(c)).count();
         assert!(private_use >= 2 * r.coverage.substituted - 2, "about 2-3 shards per character, got {private_use}");
+    }
+
+    #[test]
+    fn social_output_is_restored_before_encoding() {
+        // People paste Social post output (which Social copies to the clipboard)
+        // into Web page. Its bidi controls reorder the shards and break the drawing,
+        // and its lookalikes aren't in the font, so the letters must be restored first.
+        let set = FontSet::bundled().unwrap();
+        let mut rng = Rng::from_seed([21; 32]);
+        let original = "THE CASE AGAINST\nCommon Sense Media (2026): 81% of 9- to 12-year-olds use AI.";
+        let pasted = crate::social::obscure(original, &Default::default(), &mut rng).unwrap().text;
+        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0 };
+        let r = obscure(&pasted, set.get(Style::Regular), &opts, &mut rng).unwrap();
+        let bidi = ['\u{202E}', '\u{202C}', '\u{2066}', '\u{2069}'];
+        assert!(!r.encoded.contains(bidi), "bidi controls removed");
+        assert_eq!(r.coverage.unsupported, 0, "every letter is in the font");
+        assert!(r.unscrambled);
+        let clean = obscure(original, set.get(Style::Regular), &opts, &mut rng).unwrap();
+        assert!(!clean.unscrambled);
     }
 
     #[test]

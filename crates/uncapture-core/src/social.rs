@@ -245,9 +245,127 @@ pub fn reveal(text: &str) -> String {
     out.chars().map(|c| original_of(c).unwrap_or(c)).collect()
 }
 
+/// Restores text that went through [`obscure`], for the other modes, or `None`
+/// when the text shows no sign of it.
+///
+/// Social output is easy to paste somewhere else by mistake, because Social
+/// copies it to the clipboard. In Web page mode its bidi controls reorder the
+/// shards (letters come out jumbled), and its lookalikes aren't in the cipher
+/// font. Unlike [`reveal`], this changes as little as it can. It only runs
+/// when the text has reversed chunks, joiners between letters, or words that
+/// mix Latin letters with lookalikes. It removes only the joiners that sit
+/// between simple letters, so emoji sequences keep theirs. It maps lookalikes
+/// back only in words made entirely of Latin letters and lookalikes, so real
+/// Greek or Cyrillic words, which use other letters of their script, stay as
+/// they are.
+pub fn unscramble(text: &str) -> Option<String> {
+    let chars: Vec<char> = text.chars().collect();
+    let simple = |c: char| is_simple(c.encode_utf8(&mut [0; 4]));
+    let reversed = chars.windows(2).any(|w| w == [LRI, RLO]);
+    let joiner_between_letters = (0..chars.len()).any(|i| {
+        ZERO_WIDTH.contains(&chars[i])
+            && i > 0
+            && simple(chars[i - 1])
+            && chars[i + 1..].iter().find(|c| !ZERO_WIDTH.contains(c)).is_some_and(|&c| simple(c))
+    });
+    let mixed_word = words(text).any(|w| w.chars().any(|c| c.is_ascii_alphabetic()) && w.chars().any(|c| original_of(c).is_some()));
+    if !(reversed || joiner_between_letters || mixed_word) {
+        return None;
+    }
+
+    // Undo reversed chunks and drop the joiners Social put between letters.
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        if c == LRI && chars.get(i + 1) == Some(&RLO) {
+            let start = i + 2;
+            if let Some(len) = chars[start..].iter().position(|&c| c == PDF) {
+                out.extend(chars[start..start + len].iter().rev().filter(|c| !is_invisible(**c)));
+                i = start + len + 1;
+                if chars.get(i) == Some(&PDI) {
+                    i += 1;
+                }
+                continue;
+            }
+        }
+        if ZERO_WIDTH.contains(&c) {
+            let before = out.chars().last().is_some_and(simple);
+            let after = chars[i + 1..].iter().find(|c| !ZERO_WIDTH.contains(c)).is_some_and(|&c| simple(c) || c == LRI);
+            if before && after {
+                i += 1;
+                continue;
+            }
+        }
+        out.push(c);
+        i += 1;
+    }
+
+    // Map lookalikes back, word by word.
+    let mut restored = String::with_capacity(out.len());
+    let mut word = String::new();
+    let flush = |word: &mut String, restored: &mut String| {
+        let latin_only = word.chars().all(|c| c.is_ascii_alphanumeric() || original_of(c).is_some());
+        if latin_only {
+            restored.extend(word.chars().map(|c| original_of(c).unwrap_or(c)));
+        } else {
+            restored.push_str(word);
+        }
+        word.clear();
+    };
+    for c in out.chars() {
+        if c.is_alphanumeric() {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut restored);
+            restored.push(c);
+        }
+    }
+    flush(&mut word, &mut restored);
+    Some(restored)
+}
+
+/// Runs of letters and digits.
+fn words(text: &str) -> impl Iterator<Item = &str> {
+    text.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unscramble_restores_social_output() {
+        let mut rng = Rng::from_seed([5; 32]);
+        for _ in 0..50 {
+            let r = obscure(SAMPLE, &SocialOptions::default(), &mut rng).unwrap();
+            assert_eq!(unscramble(&r.text).as_deref(), Some(SAMPLE));
+        }
+        for options in [
+            SocialOptions { lookalikes: true, joiners: false, reorder: false },
+            SocialOptions { lookalikes: false, joiners: true, reorder: false },
+            SocialOptions { lookalikes: false, joiners: false, reorder: true },
+        ] {
+            let r = obscure(SAMPLE, &options, &mut rng).unwrap();
+            assert_eq!(unscramble(&r.text).as_deref(), Some(SAMPLE), "{options:?}");
+        }
+    }
+
+    #[test]
+    fn unscramble_leaves_ordinary_text_alone() {
+        for text in [
+            "Plain English, nothing to see.",
+            "Мама мыла раму. Это просто текст.",
+            "Η γλώσσα είναι ελληνική.",
+            "Family: 👨\u{200D}👩\u{200D}👧 and a flag 🏳\u{FE0F}\u{200D}🌈",
+            "Mixed scripts in separate words: hello мир",
+        ] {
+            assert_eq!(unscramble(text), None, "{text}");
+        }
+        // Once Social has been at it, real Cyrillic words and emoji joiners survive.
+        let pasted = format!("{} мир 👨\u{200D}👩", "h\u{200C}ello wоrld");
+        assert_eq!(unscramble(&pasted).as_deref(), Some("hello world мир 👨\u{200D}👩"));
+    }
 
     const SAMPLE: &str = "Hello, world! This is a test of UnCapture (v1) [ok] {x} <y>.\nSecond line: 1234 - done?";
 

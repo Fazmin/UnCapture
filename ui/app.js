@@ -417,6 +417,9 @@ async function showWeb(result) {
   const strong = document.createElement("strong");
   strong.textContent = `${plural(result.substituted, "character")} obscured`;
   line.append(strong, ` with a font of ${plural(result.glyphs, "glyph")}.`);
+  if (result.unscrambled) {
+    line.append(" This text had already been scrambled by Social post, so UnCapture restored the original letters first.");
+  }
   const n = result.unsupported;
   if (n > 0) {
     const [is, stays] = n === 1 ? ["isn't", "stays"] : ["aren't", "stay"];

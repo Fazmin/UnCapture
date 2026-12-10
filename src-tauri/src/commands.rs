@@ -278,6 +278,8 @@ pub struct WebView {
     substituted: usize,
     unsupported: usize,
     glyphs: usize,
+    /// The text had been through Social post and was restored first.
+    unscrambled: bool,
     key_label: Option<String>,
     scraped: String,
     codes: String,
@@ -364,6 +366,7 @@ pub async fn obscure_web(state: State<'_, AppState>, text: String, style: String
         substituted: result.coverage.substituted,
         unsupported: result.coverage.unsupported,
         glyphs: result.glyphs,
+        unscrambled: result.unscrambled,
         key_label,
         history_id,
     })
@@ -601,6 +604,7 @@ pub fn get_history(state: State<'_, AppState>, id: i64) -> CmdResult<HistoryDeta
                 substituted: stat("substituted"),
                 unsupported: stat("unsupported"),
                 glyphs: stat("glyphs"),
+                unscrambled: false,
                 key_label: full.row.key_label.clone(),
                 history_id: Some(full.row.id),
             })
