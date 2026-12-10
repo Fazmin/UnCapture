@@ -116,12 +116,67 @@ function scrambleInto(el, text) {
   requestAnimationFrame(tick);
 }
 
+// ---------- info buttons ----------
+// Each .info button carries its explanation in data-info. One pop-up shows it
+// under the button; a second press, Escape, a click elsewhere, moving focus,
+// scrolling or resizing closes it.
+
+const infoPop = $("info-pop");
+let infoOpen = null;
+
+function closeInfo({ focus = false } = {}) {
+  if (!infoOpen) return;
+  const button = infoOpen;
+  infoOpen = null;
+  button.setAttribute("aria-expanded", "false");
+  infoPop.hidden = true;
+  infoPop.textContent = "";
+  if (focus) button.focus();
+}
+
+function openInfo(button) {
+  closeInfo();
+  infoOpen = button;
+  button.setAttribute("aria-expanded", "true");
+  infoPop.hidden = false;
+  infoPop.textContent = button.dataset.info;
+  const r = button.getBoundingClientRect();
+  const gap = 6, edge = 8;
+  const { offsetWidth: w, offsetHeight: h } = infoPop;
+  const left = Math.max(edge, Math.min(r.left, innerWidth - w - edge));
+  let top = r.bottom + gap;
+  if (top + h > innerHeight - edge && r.top - gap - h >= edge) top = r.top - gap - h;
+  infoPop.style.left = `${left}px`;
+  infoPop.style.top = `${top}px`;
+}
+
+for (const button of document.querySelectorAll(".info")) {
+  button.setAttribute("aria-expanded", "false");
+  button.setAttribute("aria-controls", "info-pop");
+  button.addEventListener("click", () => (infoOpen === button ? closeInfo() : openInfo(button)));
+}
+document.addEventListener("pointerdown", (e) => {
+  if (infoOpen && !infoOpen.contains(e.target) && !infoPop.contains(e.target)) closeInfo();
+});
+document.addEventListener("focusin", (e) => {
+  if (infoOpen && e.target !== infoOpen) closeInfo();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && infoOpen) {
+    e.preventDefault();
+    closeInfo({ focus: true });
+  }
+});
+document.addEventListener("scroll", () => closeInfo(), true);
+addEventListener("resize", () => closeInfo());
+
 // ---------- navigation ----------
 
 const VIEWS = ["social", "web", "document", "site", "history", "keys", "settings"];
 
 function showView(view, { save = true } = {}) {
   if (!VIEWS.includes(view)) view = "social";
+  closeInfo();
   state.view = view;
   for (const name of VIEWS) $(`view-${name}`).hidden = name !== view;
   for (const button of document.querySelectorAll(".nav")) {

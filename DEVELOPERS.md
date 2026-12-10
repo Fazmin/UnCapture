@@ -177,7 +177,7 @@ Run on 4 December 2026 (each run builds new random fonts, so figures move a few 
 | `cargo test` | 50 engine tests and 5 database tests pass |
 | `node --test tests/gate.test.mjs` | 5 of 5 pass |
 | `node tests/app.e2e.mjs` | 10 of 10 steps pass |
-| `node tests/site.e2e.mjs` | 10 of 10 checks pass (9 December 2026) |
+| `node tests/site.e2e.mjs` | 12 of 12 checks pass (10 December 2026) |
 | `tests/redteam.py`, v0.2 Shards | per-glyph lookup 3.9%, shard-aware vote 79.0%, render + match 99.4%, normaliser 0% (3 December: 9.7%, 73.9%, 99.7%, 0%) |
 | `tests/redteam.py`, v0.1 font | 100% on every decoder except the normaliser (0%) |
 | Time split | see the table above |

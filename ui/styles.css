@@ -172,7 +172,34 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
 .pane-empty { margin: 0; padding: 1.25rem var(--gutter); color: var(--muted); }
 .toolbar { flex: none; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .75rem var(--gutter); border-bottom: 1px solid var(--line); }
 .option-row { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; }
-.option-row .control-label { min-width: 5.5rem; }
+.option-row > .control-label, .option-row > .head-label { min-width: 5.5rem; }
+
+/* Info buttons: a small square "i" beside a field's name. One shared pop-up
+   (#info-pop) shows the explanation under the button that opened it. */
+.head-label { display: inline-flex; align-items: center; gap: .375rem; }
+.with-info { display: flex; align-items: flex-start; gap: .5rem; }
+.with-info > .info { margin-top: .1875rem; }
+.with-info > .switch { flex: 1 1 auto; }
+.layers .with-info { align-items: center; }
+.layers .with-info > .info { margin-top: 0; }
+.info {
+  position: relative; flex: none; display: inline-grid; place-items: center;
+  width: 1.125rem; height: 1.125rem; padding: 0;
+  border: 1px solid var(--line-strong); background: var(--canvas); color: var(--muted);
+  font: italic 700 var(--fs-xs)/1 var(--font-read); cursor: pointer;
+}
+.info::after { content: ""; position: absolute; inset: -.375rem; }
+.info:hover { border-color: var(--ink); color: var(--ink); }
+.info[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.lens .info { background: none; border-color: var(--lens-muted); color: var(--lens-muted); }
+.lens .info:hover { border-color: var(--lens-ink); color: var(--lens-ink); }
+.lens .info[aria-expanded="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.info-pop {
+  position: fixed; z-index: 40; width: max-content; max-width: min(22rem, calc(100vw - 1rem));
+  padding: .625rem .875rem; background: var(--ink); color: var(--canvas);
+  border-left: 3px solid var(--accent); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .18);
+  font: 400 var(--fs-sm)/1.5 var(--font-ui); text-align: left; white-space: normal;
+}
 
 /* Writing: the human side, a reading surface rather than a form field. */
 .writing {
