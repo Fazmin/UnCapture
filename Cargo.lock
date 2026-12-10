@@ -4514,7 +4514,7 @@ dependencies = [
 
 [[package]]
 name = "uncapture"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -4530,7 +4530,7 @@ dependencies = [
 
 [[package]]
 name = "uncapture-core"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "base64 0.22.1",
  "flate2",
@@ -4561,7 +4561,7 @@ dependencies = [
 
 [[package]]
 name = "uncapture-wasm"
-version = "0.1.15"
+version = "0.1.16"
 dependencies = [
  "getrandom 0.3.4",
  "serde",

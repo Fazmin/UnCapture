@@ -4,7 +4,7 @@ members = ["crates/uncapture-core", "crates/uncapture-wasm", "src-tauri", "tools
 default-members = ["crates/uncapture-core", "src-tauri"]
 
 [workspace.package]
-version = "0.1.15"
+version = "0.1.16"
 edition = "2021"
 rust-version = "1.80"
 license = "Apache-2.0"
