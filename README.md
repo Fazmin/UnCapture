@@ -1,5 +1,7 @@
 # UnCapture
 
+**McMaster University, Faculty of Engineering**
+
 UnCapture helps you publish writing that people can read but machines have a hard time copying. On screen your words look normal. Underneath, the text a scraper collects is scrambled.
 
 Everything runs on your own computer. There are no accounts, nothing is uploaded, and the app doesn't connect to the internet.
