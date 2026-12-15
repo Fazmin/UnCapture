@@ -73,15 +73,21 @@
               <span class="with-info"><label class="chip" title="Stores short runs of letters backwards; your screen flips them back."><input type="checkbox" id="layer-reorder"><span>Reversed chunks</span></label><button type="button" class="info" aria-label="About reversed chunks" data-info="Stores short runs of letters backwards, wrapped in hidden direction marks that tell the screen to show them the right way round. A scraper that ignores those marks copies them backwards.">i</button></span>
             </div>
           </div>
+          <section class="recent" id="social-recent" aria-label="Recent" hidden>
+            <div class="recent-head">
+              <span class="head-label">Recent<button type="button" class="info" aria-label="About recent work" data-info="The last few texts you obscured here. Choose one to bring back your words and the result, ready to copy again. They're kept on this device only. Clear removes your whole history, and you can stop keeping one in Settings.">i</button></span>
+              <span class="head-actions"><button class="link" type="button" data-goto="history">See all</button><button class="link" type="button" data-clear-history>Clear</button></span>
+            </div>
+            <ul class="recent-list" id="social-recent-list"></ul>
+          </section>
           <div class="pane-foot">
             <button class="primary" id="social-go" type="button">Obscure and copy</button>
-            <button class="quiet" id="social-copy" type="button" disabled>Copy again</button>
             <p class="result-line" id="social-line"></p>
           </div>
         </div>
         <div class="pane">
           <figure class="preview reader">
-            <figcaption class="pane-head"><span class="head-label">What people see<button type="button" class="info" aria-label="About what people see" data-info="A preview of your post as readers will see it once it&#x27;s pasted. It should look exactly like what you wrote.">i</button></span></figcaption>
+            <figcaption class="pane-head"><span class="head-label">What people see<button type="button" class="info" aria-label="About what people see" data-info="A preview of your post as readers will see it once it&#x27;s pasted. It should look exactly like what you wrote.">i</button></span><button class="quiet compact" id="social-copy" type="button" disabled aria-label="Copy the obscured post">Copy</button></figcaption>
             <div class="reader-text" id="social-reader" data-empty="Your obscured post will appear here."></div>
           </figure>
           <figure class="preview lens">
@@ -123,13 +129,20 @@
             </div>
             <p class="key-status" id="web-key-status"></p>
           </div>
+          <section class="recent" id="web-recent" aria-label="Recent" hidden>
+            <div class="recent-head">
+              <span class="head-label">Recent<button type="button" class="info" aria-label="About recent work" data-info="The last few texts you obscured here. Choose one to bring back your words and the result, ready to copy again. They're kept on this device only. Clear removes your whole history, and you can stop keeping one in Settings.">i</button></span>
+              <span class="head-actions"><button class="link" type="button" data-goto="history">See all</button><button class="link" type="button" data-clear-history>Clear</button></span>
+            </div>
+            <ul class="recent-list" id="web-recent-list"></ul>
+          </section>
           <div class="pane-foot">
             <button class="primary" id="web-go" type="button">Obscure and copy embed code</button>
           </div>
         </div>
         <div class="pane">
           <figure class="preview reader">
-            <figcaption class="pane-head"><span class="head-label">What people see<button type="button" class="info" aria-label="About what people see" data-info="Your text drawn by its new font, as it will look on your page. If something looks wrong here, it will look wrong on the page too.">i</button></span><button class="link" type="button" id="web-freeze" hidden>Freeze a frame</button></figcaption>
+            <figcaption class="pane-head"><span class="head-label">What people see<button type="button" class="info" aria-label="About what people see" data-info="Your text drawn by its new font, as it will look on your page. If something looks wrong here, it will look wrong on the page too.">i</button></span><span class="head-actions"><button class="link" type="button" id="web-freeze" hidden>Freeze a frame</button><button class="quiet compact" id="web-copy" type="button" data-web-out="html" disabled title="Copies the embed code, which carries the font your text needs to be readable">Copy embed code</button></span></figcaption>
             <div class="reader-text cipher" id="web-reader" data-empty="Your page text will appear here, drawn by its own font."></div>
           </figure>
           <figure class="preview lens">
@@ -140,7 +153,6 @@
           <div class="outputs" id="web-outputs" hidden>
             <p class="result-line" id="web-line"></p>
             <div class="output-buttons">
-              <button class="quiet" type="button" data-web-out="html">Copy embed code</button>
               <button class="quiet" type="button" data-web-out="text">Copy text only</button>
               <button class="quiet" type="button" data-web-out="css">Copy CSS for self-hosting</button>
               <button class="quiet" type="button" data-web-out="font">Save font file</button>
