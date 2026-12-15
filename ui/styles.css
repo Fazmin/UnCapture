@@ -2,7 +2,7 @@
    A plain, square-edged workspace. Each screen is two panes split by a hairline:
    your words and options on the left, what comes out on the right. Two readings
    of the same words sit side by side: the reader's in a book serif (Sitka), the
-   machine's in a monospace on a dark panel. One accent colour marks what is
+   machine's in a monospace on a shaded panel. One accent colour marks what is
    selected or switched on. Every size is in rem, so the text size control
    (which sets --text-scale on the root) scales text and spacing together. */
 
@@ -38,10 +38,10 @@
   --accent-hover: #07575e;
   --accent-ink: #ffffff;
   --accent-soft: #e6f1f2;
-  --lens-bg: #1d1f20;
-  --lens-ink: #dcdedf;
-  --lens-muted: #969b9e;
-  --lens-line: #34383a;
+  --lens-bg: #eceeef;
+  --lens-ink: #2b2e30;
+  --lens-muted: #55595c;
+  --lens-line: #d3d7d9;
   --danger: #b42318;
   --danger-ink: #ffffff;
 }
@@ -161,6 +161,7 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
   color: var(--muted); font-size: var(--fs-sm); font-weight: 600;
 }
 .pane-head .link { font-weight: 400; }
+.head-actions { display: inline-flex; align-items: center; gap: .75rem; }
 .pane-body { display: grid; gap: 1rem; align-content: start; padding: 1.25rem var(--gutter); }
 .pane-section { flex: none; display: grid; gap: 1rem; padding: 1rem var(--gutter); border-top: 1px solid var(--line); }
 .pane-foot {
@@ -261,6 +262,7 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
 }
 .quiet:hover:not(:disabled) { border-color: var(--ink); background: var(--hover); }
 .quiet:disabled { color: var(--faint); border-color: var(--line); cursor: default; }
+.quiet.compact { min-height: 1.75rem; padding: .0625rem .625rem; font-size: var(--fs-sm); font-weight: 400; }
 .danger-text { color: var(--danger); }
 .link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
 .output-buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -288,7 +290,7 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
 .reader-text.timesplit[data-frame="3"] > :nth-child(4) { opacity: 1; }
 .reader-text:empty::before, .lens-text:empty::before { content: attr(data-empty); color: var(--faint); font: var(--fs-0)/1.5 var(--font-ui); }
 
-/* The lens: the machine's reading, always on a dark panel. */
+/* The lens: the machine's reading, on a shaded panel (grey in light, near-black in dark). */
 .lens { background: var(--lens-bg); color: var(--lens-ink); }
 .lens .pane-head { background: var(--lens-bg); color: var(--lens-muted); border-color: var(--lens-line); }
 .pane > .lens:not(:first-child) { border-top: 1px solid var(--lens-line); }
@@ -348,6 +350,20 @@ button, input, textarea, select { font: inherit; color: inherit; border-radius: 
 .file-body { margin: 0; max-height: 14rem; overflow: auto; padding: .75rem 1rem; border: 1px solid var(--line); background: var(--sunken); font: var(--fs-xs)/1.55 var(--font-machine); white-space: pre-wrap; overflow-wrap: anywhere; }
 .site-checks { margin: 0; display: grid; gap: .5rem; padding: 1.25rem var(--gutter); }
 .site-checks figcaption { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
+
+/* ---------- Recent: the last few entries, on the Social and Web screens ---------- */
+.recent { flex: none; padding: .75rem var(--gutter); border-top: 1px solid var(--line); }
+.recent-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.recent-head .link { font-weight: 400; }
+.recent-list { list-style: none; margin: .375rem 0 0; padding: 0; }
+.recent-item {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  width: calc(100% + 1rem); margin: 0 -.5rem; padding: .25rem .5rem;
+  border: 0; background: none; text-align: left; cursor: pointer;
+}
+.recent-item:hover { background: var(--hover); }
+.recent-item .r-title { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-item .r-when { flex: none; color: var(--faint); font-size: var(--fs-xs); }
 
 /* ---------- History ---------- */
 .search { flex: 1; min-width: 14rem; max-width: 34rem; }

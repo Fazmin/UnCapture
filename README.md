@@ -82,7 +82,7 @@ For your own website. This doesn't scramble anything. It controls who gets in.
 ## Other bits
 
 - **Font keys.** Normally every web text gets a brand-new font. A font key rebuilds the same font every time, so your site can host one font file for many texts. Treat the key like a password: anyone who has it can decode those texts. It isn't available with time split.
-- **History.** UnCapture keeps a copy of what you've protected so you can copy it again or edit it later. You can turn this off and clear it in Settings.
+- **History.** UnCapture keeps a copy of what you've protected so you can copy it again or edit it later. Your last few texts also appear under Recent on the Social post and Web page screens: choose one to bring it back. Clear it any time from there or from the History screen, or turn it off in Settings.
 - **Settings.** Change the rights line wording, pick a different font to build from (fonts whose licence forbids embedding are refused), and switch between light and dark themes.
 - **Text size.** Make everything on screen bigger or smaller with the A buttons at the bottom of the sidebar, or with Ctrl + and Ctrl −. Ctrl 0 goes back to 100%. The app remembers your choice.
 

@@ -183,6 +183,7 @@ function showView(view, { save = true } = {}) {
     button.setAttribute("aria-selected", String(button.dataset.view === view));
   }
   if (view === "history") loadHistory();
+  if (view === "social" || view === "web") loadRecent(view);
   if (save) setSetting("last_view", view);
   document.querySelector(".stage").scrollTop = 0;
 }
@@ -311,6 +312,7 @@ $("social-go").addEventListener("click", async () => {
   try {
     const result = await call("obscure_social", { text, options });
     showSocial(result);
+    loadRecent("social");
     await call("copy_text", { text: result.text });
     toast("Copied. Paste it into your post.");
   } catch {
@@ -322,8 +324,12 @@ $("social-go").addEventListener("click", async () => {
 
 $("social-copy").addEventListener("click", async () => {
   if (!state.social) return;
-  await call("copy_text", { text: state.social.text });
-  toast("Copied again.");
+  try {
+    await call("copy_text", { text: state.social.text });
+    toast("Copied. Paste it into your post.");
+  } catch {
+    /* already shown */
+  }
 });
 
 // ---------- web ----------
@@ -466,6 +472,7 @@ async function showWeb(result) {
   scrambleInto($("web-lens"), result.scraped);
   $("web-codes").textContent = result.codes;
   $("web-outputs").hidden = false;
+  $("web-copy").disabled = false;
 
   const line = $("web-line");
   line.textContent = "";
@@ -488,6 +495,7 @@ $("web-go").addEventListener("click", async () => {
   try {
     const result = await call("obscure_web", { text: webInput.value, style: state.settings.webStyle });
     await showWeb(result);
+    loadRecent("web");
     await call("copy_text", { text: result.html });
     toast("Embed code copied. Paste it into an HTML block.");
   } catch {
@@ -854,15 +862,67 @@ $("history-search").addEventListener(
     loadHistory();
   }, 250),
 );
-$("history-clear").addEventListener("click", async () => {
+async function clearHistory() {
   if (!(await confirmAction("Clear your whole history? Saved files on disk are not affected.", "Clear history"))) return;
   const n = await call("clear_history").catch(() => null);
   if (n === null) return;
   state.history.selected = null;
   $("history-detail").textContent = "";
   loadHistory();
+  loadRecent("social");
+  loadRecent("web");
   toast(n ? `Cleared ${plural(n, "entry", "entries")}.` : "History was already empty.");
-});
+}
+for (const b of document.querySelectorAll("#history-clear, [data-clear-history]")) b.addEventListener("click", clearHistory);
+
+// ---------- recent ----------
+// The last few history entries, on the Social and Web screens themselves.
+
+const RECENT_COUNT = 3;
+/** What a scraper drops: the same characters as is_invisible in social.rs. */
+const INVISIBLE = /[\u034F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
+
+async function loadRecent(mode) {
+  const items = (await call("list_history", { query: "", mode }).catch(() => [])).slice(0, RECENT_COUNT);
+  $(`${mode}-recent`).hidden = items.length === 0;
+  $(`${mode}-recent-list`).replaceChildren(
+    ...items.map((item) => {
+      const title = document.createElement("span");
+      title.className = "r-title";
+      title.textContent = item.title;
+      const when = document.createElement("span");
+      when.className = "r-when";
+      when.textContent = relativeDate(item.createdAt);
+      const b = button("", () => reopen(item.id), "recent-item");
+      b.append(title, when);
+      const li = document.createElement("li");
+      li.append(b);
+      return li;
+    }),
+  );
+}
+
+/** Puts an entry back on its own screen: the words and the result. */
+async function reopen(id) {
+  const detail = await call("get_history", { id }).catch(() => null);
+  if (!detail) return;
+  if (detail.mode === "social") {
+    socialInput.value = detail.input;
+    updateCount(socialInput, $("social-count"));
+    saveSocialDraft();
+    showSocial({
+      text: detail.output,
+      scraped: detail.output.replace(INVISIBLE, ""),
+      characters: detail.stats?.characters ?? 0,
+      scrambled: detail.stats?.scrambled ?? 0,
+    });
+  } else if (detail.web) {
+    webInput.value = detail.input;
+    updateCount(webInput, $("web-count"));
+    saveWebDraft();
+    await showWeb(detail.web);
+  }
+}
 
 // ---------- keys ----------
 

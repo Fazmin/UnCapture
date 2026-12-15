@@ -180,10 +180,12 @@ try {
     let seen = 0;
     for (const name of ["social", "web", "document", "site", "history", "keys", "settings"]) {
       await view(name);
-      const count = await js(`document.querySelectorAll("#view-${name} .info").length`);
+      // Recent stays hidden until there is history; its button is checked further down.
+      const shown = `[...document.querySelectorAll("#view-${name} .info")].filter((b) => b.offsetParent)`;
+      const count = await js(`${shown}.length`);
       assert.ok(count > 0, `${name} has info buttons`);
       for (let i = 0; i < count; i++) {
-        await js(`document.querySelectorAll("#view-${name} .info")[${i}].setAttribute("data-probe", "")`);
+        await js(`${shown}[${i}].setAttribute("data-probe", "")`);
         await mouseClick("[data-probe]");
         const pop = await js(`(() => {
           const b = document.querySelector("[data-probe]"), p = document.getElementById("info-pop"), r = p.getBoundingClientRect();
@@ -237,6 +239,49 @@ try {
     assert.ok(await js(`document.fonts.check('16px "' + document.getElementById("web-reader").style.fontFamily.split('"')[1] + '"')`), "preview font loaded");
     await sleep(800);
     await shot("2-web");
+  });
+
+  await check("Copy buttons sit with the preview and copy the result", async () => {
+    const clip = () => js(`navigator.clipboard.readText()`);
+    await js(`navigator.clipboard.writeText("something else")`);
+    await click("#web-copy");
+    await until(`navigator.clipboard.readText().then((t) => t.includes("@font-face"))`, "the embed code on the clipboard");
+    await view("social");
+    await mouseClick("#social-copy");
+    await until(`navigator.clipboard.readText().then((t) => t === document.getElementById("social-reader").textContent)`, "the post on the clipboard");
+    assert.notEqual(await clip(), post, "the obscured text, not the original");
+  });
+
+  await check("the scraper panel follows the theme", async () => {
+    const lightness = () => js(`(() => { const [r, g, b] = getComputedStyle(document.querySelector("#view-social .lens")).backgroundColor.match(/\\d+/g).map(Number); return (r + g + b) / 3; })()`);
+    const before = await js(`document.documentElement.dataset.theme`);
+    await click('[data-theme-choice="light"]');
+    assert.ok((await lightness()) > 200, "light in the light theme");
+    await shot("1b-social-light");
+    await click('[data-theme-choice="dark"]');
+    assert.ok((await lightness()) < 60, "dark in the dark theme");
+    await click(`[data-theme-choice="${before}"]`);
+  });
+
+  await check("Recent brings back earlier work", async () => {
+    const result = await js(`document.getElementById("social-reader").textContent`);
+    const scraped = await js(`document.getElementById("social-lens").textContent`);
+    await type("social-input", "A second post.");
+    await click("#social-go");
+    await until(`document.querySelectorAll("#social-recent-list li").length === 2`, "two recent posts");
+    await mouseClick("#social-recent .info");
+    assert.match(await js(`document.getElementById("info-pop").textContent`), /^The last few texts/);
+    await click("#social-recent-list li:nth-child(2) button");
+    await until(`document.getElementById("social-input").value === ${JSON.stringify(post)}`, "the earlier words");
+    await sleep(800);
+    assert.equal(await js(`document.getElementById("social-reader").textContent`), result, "the same result");
+    assert.equal(await js(`document.getElementById("social-lens").textContent`), scraped, "the same scraper view");
+    await view("web");
+    await until(`document.querySelectorAll("#web-recent-list li").length === 1`, "web texts only");
+    await type("web-input", "");
+    await click("#web-recent-list button");
+    await until(`document.getElementById("web-input").value.startsWith("A paragraph")`, "the web words");
+    await view("social");
   });
 
   await check("Social post output pasted into Web page is restored first", async () => {
@@ -324,6 +369,20 @@ try {
     await until(`document.querySelectorAll("#history-list li").length >= 5`, "history after reload");
     await view("keys");
     assert.equal(await js(`document.querySelectorAll("#key-list li").length`), 1);
+  });
+
+  await check("Clear empties Recent and History, after asking", async () => {
+    await view("social");
+    await until(`!document.getElementById("social-recent").hidden`, "recent posts after the reload");
+    await click("#view-social [data-clear-history]");
+    await click('#confirm button[value="cancel"]');
+    await sleep(200);
+    assert.equal(await js(`document.getElementById("social-recent").hidden`), false, "Cancel keeps it");
+    await click("#view-social [data-clear-history]");
+    await click("#confirm-ok");
+    await until(`document.getElementById("social-recent").hidden && document.getElementById("web-recent").hidden`, "Recent to empty");
+    await view("history");
+    await until(`document.querySelectorAll("#history-list li").length === 0`, "History to empty");
   });
 
   const unexpected = problems.filter((p) => !/unreachable|RuntimeError/.test(p));
