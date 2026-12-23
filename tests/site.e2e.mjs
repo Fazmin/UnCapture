@@ -297,6 +297,37 @@ try {
     await shot("2b-web-from-social");
   });
 
+  await check("Greek and Cyrillic text is protected too", async () => {
+    await view("web");
+    await type("web-input", "Кожен вечір доглядач маяка писав. Ο φαροφύλακας έγραφε.");
+    await click("#web-go");
+    await until(`document.getElementById("web-line").textContent.startsWith("48 characters")`, "the Cyrillic and Greek result");
+    assert.doesNotMatch(await js(`document.getElementById("web-lens").textContent`), /[\u0370-\u052F]/);
+    assert.doesNotMatch(await js(`document.getElementById("web-line").textContent`), /in the font/);
+    await sleep(800);
+    await shot("2c-web-cyrillic");
+  });
+
+  await check("the plain text button is opt-in, uses your wording and is kept in history", async () => {
+    const clip = () => js(`navigator.clipboard.readText()`);
+    assert.equal(await js(`document.getElementById("web-reader-on").checked`), false);
+    assert.doesNotMatch(await clip(), /data-uncapture/);
+    await type("reader-label", "Читати як текст");
+    await click("#web-reader-on");
+    await until(`JSON.parse(localStorage.getItem("uncapture.settings")).reader_label === "Читати як текст"`, "the wording to save");
+    await click("#web-go");
+    await until(`navigator.clipboard.readText().then((t) => t.includes(">Читати як текст</button>"))`, "the button in the embed code");
+    assert.doesNotMatch(await clip(), /доглядач/, "the words aren't in the embed");
+    await js(`navigator.clipboard.writeText("something else")`);
+    await click("#web-recent-list button");
+    await sleep(500);
+    await click("#web-copy");
+    await until(`navigator.clipboard.readText().then((t) => t.includes(">Читати як текст</button>"))`, "the button after reopening");
+    await js(`document.getElementById("web-reader-on").scrollIntoView({ block: "center" })`);
+    await shot("2d-plain-text-button");
+    await click("#web-reader-on");
+  });
+
   await check("Time split shows three frames", async () => {
     await click("#web-split");
     await click("#web-go");
@@ -394,5 +425,9 @@ try {
   browser.kill();
   server.close();
   await sleep(300);
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  } catch {
+    // The browser can hold a file for a moment; that mustn't hide a failed check.
+  }
 }

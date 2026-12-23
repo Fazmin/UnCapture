@@ -14,7 +14,7 @@ use serde::Serialize;
 use uncapture_core::document::{self, DocumentOptions, DocumentSummary};
 use uncapture_core::mark::{self, Site, SiteFile, SiteSettings};
 use uncapture_core::social::{self, SocialOptions};
-use uncapture_core::{keys, web, FontSet, Rng, Style, Template};
+use uncapture_core::{keys, reader, web, FontSet, Rng, Style, Template};
 use wasm_bindgen::prelude::*;
 
 type Out = Result<String, JsError>;
@@ -94,6 +94,11 @@ pub fn default_notice() -> String {
 }
 
 #[wasm_bindgen]
+pub fn default_reader_label() -> String {
+    reader::DEFAULT_LABEL.into()
+}
+
+#[wasm_bindgen]
 pub fn new_key() -> String {
     keys::generate(&mut Rng::secure())
 }
@@ -166,10 +171,10 @@ fn code_points(text: &str, limit: usize) -> String {
 }
 
 #[wasm_bindgen]
-pub fn obscure_web(text: &str, style: &str, key: Option<String>, notice: Option<String>, frames: u8) -> Out {
+pub fn obscure_web(text: &str, style: &str, key: Option<String>, notice: Option<String>, frames: u8, reader: Option<String>) -> Out {
     let style = Style::parse(style).ok_or_else(|| fail("Unknown font style."))?;
     let set = fonts()?;
-    let options = web::WebOptions { style, key: key.as_deref(), notice: notice.as_deref(), frames };
+    let options = web::WebOptions { style, key: key.as_deref(), notice: notice.as_deref(), frames, reader: reader.as_deref() };
     let r = web::obscure(text, set.get(style), &options, &mut Rng::secure()).map_err(fail)?;
     json(&WebView {
         scraped: social::scraped_view(&r.encoded),
@@ -192,7 +197,9 @@ pub fn obscure_web(text: &str, style: &str, key: Option<String>, notice: Option<
 }
 
 /// Rebuilds a history entry's web outputs from its saved font, like `get_history`.
+/// `input` and `reader` (the button's wording) are for entries made with a plain text button.
 #[wasm_bindgen]
+#[allow(clippy::too_many_arguments)]
 pub fn rebuild_web(
     family: &str,
     style: &str,
@@ -203,9 +210,12 @@ pub fn rebuild_web(
     substituted: usize,
     unsupported: usize,
     glyphs: usize,
+    input: &str,
+    reader: Option<String>,
 ) -> Out {
     let frames = web::split_frames(encoded, font, frames).unwrap_or_default();
-    let out = web::outputs(family, encoded, &frames, font, notice.as_deref());
+    let sealed = reader.map(|label| reader::seal(&web::plain_text(input).0, &label, &mut Rng::secure()));
+    let out = web::outputs(family, encoded, &frames, font, notice.as_deref(), sealed.as_ref());
     json(&WebView {
         scraped: social::scraped_view(encoded),
         codes: code_points(encoded, 48),

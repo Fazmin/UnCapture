@@ -106,7 +106,7 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false });
 
   await step("app starts with the new Your site view in the rail", async () => {
-    await waitFor(`document.querySelector('.nav[data-view="site"]') && window.__TAURI__ && document.getElementById('web-input')`);
+    await waitFor(`document.querySelector('.nav[data-view="site"]') && window.__TAURI__ && document.getElementById('app-version')?.textContent.startsWith('Version ')`);
   });
 
   await step("Web: obscures with Shards, preview renders, embed is WOFF + visible rights line", async () => {
@@ -177,6 +177,20 @@ try {
     await sleep(300);
     assert.equal((await invoke("bootstrap")).settings.webFrames, 0);
     assert.equal((await invoke("obscure_web", { text: "Plain again", style: "regular" })).frames.length, 0);
+  });
+
+  await step("Web: the plain text button is off by default, persists, and is rebuilt from history", async () => {
+    assert.equal(await evaluate(`document.getElementById("web-reader-on").checked`), false);
+    await evaluate(`document.getElementById("web-reader-on").click()`);
+    await sleep(300);
+    assert.equal((await invoke("bootstrap")).settings.webReader, true);
+    const made = await invoke("obscure_web", { text: "Кожен вечір the keeper wrote.", style: "regular" });
+    assert.equal(made.unsupported, 0, "Cyrillic is in the font");
+    assert.match(made.html, /<button[^>]+data-uncapture="[^"]+"[^>]*>Read as plain text<\/button>/);
+    assert.match((await invoke("get_history", { id: made.historyId })).web.html, /data-uncapture/);
+    await evaluate(`document.getElementById("web-reader-on").click()`);
+    await sleep(300);
+    assert.doesNotMatch((await invoke("obscure_web", { text: "Off again", style: "regular" })).html, /data-uncapture/);
   });
 
   await step("Document: rights line on, decoys and shuffle off by default; toggles persist", async () => {

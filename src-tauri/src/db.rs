@@ -54,6 +54,9 @@ pub struct Db {
 /// Text sizes the UI offers, in percent (matches TEXT_SIZES in ui/app.js).
 pub const TEXT_SIZES: [u16; 7] = [80, 90, 100, 110, 120, 135, 150];
 
+/// Longest wording for the plain text button.
+pub const READER_LABEL_CHARS: usize = 80;
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -69,6 +72,9 @@ pub struct Settings {
     pub web_style: String,
     /// Time split for web texts: 0 (off), 2 or 3 frames.
     pub web_frames: u8,
+    /// Put a plain text button above web texts.
+    pub web_reader: bool,
+    pub reader_label: String,
     pub social: SocialOptions,
     pub document: DocumentOptions,
     /// The "Your site" page (Mark files and Gate). The gate secret is kept separately.
@@ -187,6 +193,8 @@ impl Db {
             selected_key,
             web_style: self.get("web_style").unwrap_or_else(|| "regular".into()),
             web_frames: self.get("web_frames").and_then(|v| v.parse().ok()).filter(|n| matches!(n, 0 | 2 | 3)).unwrap_or(0),
+            web_reader: flag(self.get("web_reader"), false),
+            reader_label: self.get("reader_label").unwrap_or_else(|| uncapture_core::reader::DEFAULT_LABEL.into()),
             social: SocialOptions {
                 lookalikes: flag(self.get("social_lookalikes"), true),
                 joiners: flag(self.get("social_joiners"), true),
@@ -358,6 +366,8 @@ mod tests {
         assert!(s.site.block_training && s.site.site.is_empty());
         assert!(!s.keys_enabled);
         assert_eq!(s.web_frames, 0, "time split is opt-in");
+        assert!(!s.web_reader, "the plain text button is opt-in");
+        assert_eq!(s.reader_label, "Read as plain text");
         assert_eq!(s.text_size, 100);
         db.set("theme", "dark").unwrap();
         db.set("text_size", "135").unwrap();

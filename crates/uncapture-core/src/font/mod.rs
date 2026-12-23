@@ -84,9 +84,8 @@ impl Style {
     }
 }
 
-/// Every character a cipher font can carry: printable ASCII, Latin-1,
-/// Latin Extended-A, and common typographic punctuation.
-pub fn cipher_charset() -> impl Iterator<Item = char> {
+/// Printable ASCII, Latin-1, Latin Extended-A and common typographic punctuation.
+fn western_charset() -> impl Iterator<Item = char> {
     const RANGES: [(u32, u32); 5] = [(0x21, 0x7E), (0xA1, 0xAC), (0xAE, 0xFF), (0x100, 0x17F), (0x218, 0x21B)];
     const EXTRA: [char; 17] = [
         '\u{2013}', '\u{2014}', '\u{2018}', '\u{2019}', '\u{201A}', '\u{201C}', '\u{201D}', '\u{201E}', '\u{2020}',
@@ -98,10 +97,38 @@ pub fn cipher_charset() -> impl Iterator<Item = char> {
         .chain(EXTRA)
 }
 
+/// Every character a one-off cipher font can carry: [`western_charset`] plus the
+/// other alphabets that need no shaping and run left to right, so drawing each
+/// letter on its own looks right. A template only offers those it has glyphs for:
+/// the bundled font covers Greek and Cyrillic, and a custom font can add
+/// Vietnamese, Armenian or Georgian.
+pub fn cipher_charset() -> impl Iterator<Item = char> {
+    const LETTERS: [(u32, u32); 8] = [
+        (0x180, 0x24F),   // Latin Extended-B
+        (0x370, 0x3FF),   // Greek
+        (0x400, 0x52F),   // Cyrillic and its supplement
+        (0x531, 0x58F),   // Armenian
+        (0x10A0, 0x10FF), // Georgian
+        (0x1C90, 0x1CBF), // Georgian capitals
+        (0x1E00, 0x1EFF), // Latin Extended Additional (Vietnamese)
+        (0x1F00, 0x1FFF), // Greek Extended
+    ];
+    // Horizontal bar, prime marks, minus, numero sign and currency signs.
+    const SYMBOLS: [(u32, u32); 6] =
+        [(0x2015, 0x2015), (0x2032, 0x2033), (0x20A0, 0x20AB), (0x20AD, 0x20C0), (0x2116, 0x2116), (0x2212, 0x2212)];
+    let western = |c: char| matches!(c, '\u{218}'..='\u{21B}');
+    western_charset()
+        .chain(LETTERS.into_iter().flat_map(|(a, b)| (a..=b).filter_map(char::from_u32)).filter(move |&c| c.is_alphanumeric() && !western(c)))
+        .chain(SYMBOLS.into_iter().flat_map(|(a, b)| (a..=b).filter_map(char::from_u32)))
+}
+
 /// The smaller set used for keyed (shared) fonts, which must carry every
 /// character up front: ASCII, Latin-1 and typographic punctuation.
+///
+/// This set is frozen. People host the font a key builds, and any change here
+/// would rebuild a different font under the same name.
 pub fn keyed_charset() -> impl Iterator<Item = char> {
-    cipher_charset().filter(|&c| (c as u32) < 0x100 || (c as u32) >= 0x2000)
+    western_charset().filter(|&c| (c as u32) < 0x100 || (c as u32) >= 0x2000)
 }
 
 #[derive(Clone, Debug)]
@@ -290,10 +317,19 @@ mod tests {
             let t = set.get(style);
             assert!(t.glyph_count() > 250, "{style:?} has {} glyphs", t.glyph_count());
             assert!(t.supports('a') && t.supports('€') && t.supports('—'));
+            assert!("Привіт Ґанок Łódź Γειά σου №".chars().filter(|c| *c != ' ').all(|c| t.supports(c)), "{style:?} draws Greek and Cyrillic");
             assert!(!t.supports(' '));
             assert!(t.advance(' ').unwrap() > 0);
         }
         assert!(set.has(Style::BoldItalic));
+    }
+
+    #[test]
+    fn charset_has_no_repeats_and_no_combining_marks() {
+        let all: Vec<char> = cipher_charset().collect();
+        let unique: std::collections::BTreeSet<char> = all.iter().copied().collect();
+        assert_eq!(all.len(), unique.len());
+        assert!(!unique.contains(&'\u{483}'), "combining marks can't be drawn on their own");
     }
 
     #[test]

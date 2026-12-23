@@ -41,6 +41,16 @@ UnCapture makes a font just for your text. Every letter is cut into two or three
 
 You get embed code to paste into an HTML block, with the font included. You can also copy just the text, get the CSS and font file to host yourself, or save a complete web page. Site editors often show the embed as boxes or code, so preview the page to check it.
 
+#### Languages
+Web page and Document protect accented Latin, Greek and Cyrillic (Ukrainian, Russian, Bulgarian, Serbian and others). If you pick your own template font in Settings, UnCapture also protects Vietnamese, Armenian and Georgian when that font includes them. Font keys cover Western European letters only.
+
+#### Plain text button *(experimental)*
+Protected text is unreadable to screen readers, translators and dyslexia fonts. This option, off by default, puts a **Read as plain text** button above your text that swaps in the real words. You can change its wording in Settings, for example to match the language of your site.
+
+Things to know before you use it:
+- It makes copying easier for a scraper that tries. Your words sit in the page encrypted, and opening them takes about a second of computing. Tools that only download pages or decode fonts still get nothing, but one that presses the button gets the exact text.
+- It needs JavaScript and an https address. If either is missing, the button stays hidden and the page works as it does without it.
+
 #### Time split *(experimental)*
 An extra option for Web page, off by default. It's aimed at screenshots rather than copied text.
 
@@ -97,8 +107,8 @@ We tested this on a sample text of 848 characters, trying the kinds of tools som
 | What tried to read the text | How much it got back | Our older version |
 |---|---|---|
 | Copy and paste, or a basic scraper | None, only meaningless symbols | None |
-| A general tool for decoding custom fonts | 4–10%, about the same as guessing | 100% |
-| A decoder built specifically to beat UnCapture | 74–79% | 100% |
+| A general tool for decoding custom fonts | 4–12%, about the same as guessing | 100% |
+| A decoder built specifically to beat UnCapture | 82–90% | 100% |
 | A screenshot read by text recognition (OCR) | Nearly all of it | All of it |
 
 **Time split (experimental), one screenshot**
@@ -111,9 +121,13 @@ We tested this on a sample text of 848 characters, trying the kinds of tools som
 
 Readability with time split: fine on a dark page, too faint on a white one.
 
+Greek and Cyrillic are a little weaker: the general font decoder got back 17–43% (25% on average) of a 375-character sample, where guessing gets about 5%. The other results were similar. The two decoder rows are the range over 12 fonts.
+
+With the plain text button on, anything that presses the button gets all of the text.
+
 What this means: UnCapture stops the cheap, general-purpose tools that bulk scrapers rely on. It doesn't stop someone who builds a tool specifically against it, and it doesn't stop screenshots unless you use time split, which has its own trade-offs. We didn't test Social post mode, and we didn't test the big commercial AI models.
 
-All of the app's automated checks pass: 50 engine tests, 5 database tests, 5 Gate tests, and 10 end-to-end steps run in the real app (4 December 2026).
+All of the app's automated checks pass: 64 engine tests, 5 database tests, 5 Gate tests, and 12 end-to-end steps run in the real app (22 December 2026).
 
 ---
 
@@ -121,16 +135,16 @@ All of the app's automated checks pass: 50 engine tests, 5 database tests, 5 Gat
 
 We'd rather say this up front:
 - **Screenshots and OCR still work.** If people can read it on screen, a screenshot plus text recognition can too. Time split is our first attempt at this, and it's experimental.
-- **Screen readers can't read protected text.** This is the biggest open problem.
+- **Screen readers can't read protected text on their own.** On web pages, the plain text button gives those readers a way in, at some cost in protection. It has been tested with the browser's accessibility information, not yet with people who use screen readers. Protected PDFs have no equivalent yet.
 - **Determined attackers can get through.** UnCapture stops the cheap, general-purpose tools. Someone who builds a tool specifically against it can still recover a lot of the text.
-- **Emoji and non-Latin scripts** (Chinese, for example) aren't protected. The app tells you how many characters were left as they are.
+- **Emoji and some scripts** (such as Chinese, Japanese, Arabic, Hebrew and Hindi) aren't protected. On web pages they stay readable to scrapers, and in documents they're left out. The app tells you how many characters were affected.
 
 ---
 
 ## Work in progress
 
-- **Experimental:** Time split.
-- **Still being worked on:** making protected text work with screen readers, and handling AI tools that read screenshots.
+- **Experimental:** Time split and the plain text button.
+- **Still being worked on:** making protected PDFs work with screen readers, protecting more scripts, and handling AI tools that read screenshots.
 - **Expect rough edges:** things may break or change between builds.
 
 ## Where your data lives

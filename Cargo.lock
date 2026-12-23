@@ -4532,7 +4532,9 @@ dependencies = [
 name = "uncapture-core"
 version = "0.1.16"
 dependencies = [
+ "aes",
  "base64 0.22.1",
+ "cbc",
  "flate2",
  "getrandom 0.3.4",
  "lopdf",

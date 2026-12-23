@@ -53,6 +53,21 @@ epilepsy; it needs 120 Hz or faster screens to look steady. The perceived figure
 assume the eye averages the frames (Talbot-Plateau law); flicker on real screens
 wasn't measured. Frontier vision models weren't tested.
 
+**Plain text button** (experimental, Web mode, off by default; `src/reader.rs`) gives
+people who can't use drawn letters a way in. The text is encrypted (AES-128-CBC)
+under a key derived with PBKDF2-SHA-256 from a one-byte secret that isn't in the
+page. The page tries secrets until the check value matches, so making an embed
+costs one derivation and opening it costs 128 on average. The script puts
+`aria-hidden` on the drawn text, shows the button, and on a press replaces the
+block with real paragraphs and moves focus there. Without WebCrypto (http pages)
+or script, the button never shows. It prices bulk copying; it doesn't prevent it.
+See the results below for the cost.
+
+**Alphabets**: `cipher_charset` lists every script that needs no shaping and runs
+left to right; a template offers those it has glyphs for. `keyed_charset` is
+frozen, and a test pins the codes and widths of a keyed font, because changing them
+would silently break the font files people already host.
+
 **Font keys** rebuild the same Shards font every time from a 24-character key,
 so a site can host one font file for many texts (one cut pattern per letter
 keeps the file near v0.1 size; shard order, carrier and code points still vary
@@ -160,6 +175,7 @@ node --test tests/gate.test.mjs              # the Gate worker exactly as the en
 cargo run --release -p uncapture-core --example samples -- tests/sample.txt target/redteam
 python tests/redteam.py target/redteam       # how much text each decoder recovers
 node tests/render-check.mjs                  # pixel fidelity in headless Chrome, four styles
+node tests/reader-check.mjs                  # the plain text button: accessibility tree, keyboard, exact text, cost
 node tests/timesplit-check.mjs [--dark]      # time split screenshots, live and per frame, in headless Chrome
 python tests/timesplit_eval.py target/timesplit [--vlm URL MODEL]   # OCR, render + match, perceived contrast (needs rapidocr_onnxruntime)
 node tests/app.e2e.mjs                       # the real app over WebView2 (see the file for the isolated build)
@@ -170,15 +186,18 @@ cargo run -p uncapture-core --example site_files -- https://example.com out-dir
 
 ### Latest results
 
-Run on 4 December 2026 (each run builds new random fonts, so figures move a few points):
+Run on 22 December 2026 unless noted (each run builds new random fonts, so figures move a few points):
 
 | Check | Result |
 | --- | --- |
-| `cargo test` | 50 engine tests and 5 database tests pass |
+| `cargo test` | 64 engine tests and 5 database tests pass |
 | `node --test tests/gate.test.mjs` | 5 of 5 pass |
-| `node tests/app.e2e.mjs` | 10 of 10 steps pass |
-| `node tests/site.e2e.mjs` | 16 of 16 checks pass (15 December 2026) |
-| `tests/redteam.py`, v0.2 Shards | per-glyph lookup 3.9%, shard-aware vote 79.0%, render + match 99.4%, normaliser 0% (3 December: 9.7%, 73.9%, 99.7%, 0%) |
+| `node tests/app.e2e.mjs` | 12 of 12 steps pass |
+| `node tests/site.e2e.mjs` | 18 of 18 checks pass |
+| `tests/redteam.py`, v0.2 Shards | mean of 12 fonts (range): per-glyph lookup 8.4% (4.3–12.3), shard-aware vote 85.5% (81.7–90.2). One font: render + match 99.3%, normaliser 0%. Chance (the looked-up letters shuffled) is about 7% |
+| `tests/redteam.py`, `sample-cyrillic-greek.txt` | mean of 12 fonts (range): per-glyph lookup 25.3% (17.0–42.6), shard-aware vote 81.5% (78.7–84.0). One font: render + match 92.3%, normaliser 0.2%. Chance is about 5%, so per-glyph lookup does recover some letters |
+| Cutting without bridges, before and after (12 fonts each) | Latin: per-glyph 7.6% → 8.4%, shard-aware 80.4% → 85.5%. Greek and Cyrillic: 21.8% → 25.3%, 77.2% → 81.5%. Up to v0.1.16, cuts left zero-width lines across the holes of letters like "o", which Windows drew as faint strokes; they also added a little noise against the shard-aware decoder |
+| `tests/reader-check.mjs` | 4 of 4 pass; opening takes 0.9 s on average and 1.9 s at worst in desktop Chrome (phones not measured), and about 470 CPU-hours per million texts in native code |
 | `tests/redteam.py`, v0.1 font | 100% on every decoder except the normaliser (0%) |
 | Time split | see the table above |
 
@@ -196,6 +215,7 @@ crates/uncapture-core/   the engine, a plain Rust library with no Tauri dependen
   src/mark.rs            Mark files and the Gate worker for "Your site"
   gate/gate-worker.js    the Cloudflare Worker template (filled in by mark.rs)
   src/web.rs             Web mode: encoding, snippet, CSS, standalone page
+  src/reader.rs          the plain text button: sealing, and the script that opens it
   src/keys.rs            font keys (Crockford base32, SHA-256 derived families)
   src/document/          PDF and .docx readers, layout, protected PDF writer
   fonts/                 bundled template font (Liberation Sans) and its licence
@@ -220,8 +240,8 @@ Clearing history also vacuums the file so deleted text doesn't linger.
 
 * This is a deterrent, not encryption. Measured on a sample text
   (`tests/redteam.py`): generic per-glyph lookup, which beat every v0.1 font
-  completely despite its jittered outlines, recovers 4–10% from Shards (chance
-  level); a decoder written specifically for Shards still recovers 74–79%;
+  completely despite its jittered outlines, recovers 4–12% from Shards
+  (chance is about 7%), and 17–43% of Greek and Cyrillic (chance is about 5%); a decoder written specifically for Shards still recovers 79–90%;
   rendering the text and matching it recovers all of it. Social mode can be
   reversed by anyone who knows the tricks.
 * The Gate stops crawlers that don't run JavaScript and makes the rest pay per
@@ -229,12 +249,15 @@ Clearing history also vacuums the file so deleted text doesn't linger.
   crawlers honouring them, except where the Gate enforces them.
 * Generated fonts carry no hinting (as in v0.1), so small text can look a
   touch softer than the original font on Windows.
-* Screen readers can't read obscured web text.
+* Screen readers can't read obscured web text without the plain text button, and
+  can't read protected PDFs. The button is checked against Chrome's accessibility
+  tree, not with real screen readers.
 * Time split is experimental: it makes text lighter, it flickers on 60 Hz screens, and merging a few screenshots undoes it (see above).
 * Document mode carries text only: images, lines and highlighting are dropped,
   and scanned PDFs need selectable text. Bold and italic survive from Word
   files; PDFs are redrawn in the regular style.
-* Characters outside the template font (emoji, CJK and so on) pass through
+* Scripts that need shaping or run right to left, combining marks, CJK, emoji and
+  anything the template font lacks pass through
   unobscured in Web mode and are left out in Document mode; the app reports
   how many.
 

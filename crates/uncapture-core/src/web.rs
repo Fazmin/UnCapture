@@ -19,6 +19,7 @@ use unicode_segmentation::UnicodeSegmentation;
 use crate::font::shards::{self, Key, DEFAULT_HOMOPHONES, DEFAULT_PATTERNS};
 use crate::font::{keyed_charset, woff, ShardFont, ShardPlanner, Style, Template};
 use crate::social::is_invisible;
+use crate::reader::{self, Sealed};
 use crate::{check_text, keys, mark, Error, Result, Rng};
 
 /// The default rights line: a plain, visible statement that machines are meant to read.
@@ -33,6 +34,8 @@ pub struct WebOptions<'a> {
     /// Time split: show each letter's shards over this many alternating screen
     /// frames. 0 or 1 is off; at most [`MAX_FRAMES`]. Needs a one-off font.
     pub frames: u8,
+    /// The wording of a plain text button to put above the text, if any (see [`crate::reader`]).
+    pub reader: Option<&'a str>,
 }
 
 /// Most frames time split deals shards over.
@@ -92,6 +95,13 @@ fn skip_in_coverage(grapheme: &str) -> bool {
     grapheme.chars().all(|ch| ch.is_whitespace() || is_invisible(ch) || ch.is_control())
 }
 
+/// The words `text` stands for: restored if they had been through Social post
+/// mode (then the flag is true), with accents composed.
+pub fn plain_text(text: &str) -> (String, bool) {
+    let restored = crate::social::unscramble(text);
+    (restored.as_deref().unwrap_or(text).nfc().collect(), restored.is_some())
+}
+
 /// Obscure `text` for a web page.
 pub fn obscure(text: &str, template: &Template, options: &WebOptions<'_>, rng: &mut Rng) -> Result<WebResult> {
     check_text(text)?;
@@ -104,9 +114,7 @@ pub fn obscure(text: &str, template: &Template, options: &WebOptions<'_>, rng: &
             "Time split needs a one-off font. Turn off the font key, or turn off time split.".into(),
         ));
     }
-    let restored = crate::social::unscramble(text);
-    let unscrambled = restored.is_some();
-    let text: String = restored.as_deref().unwrap_or(text).nfc().collect();
+    let (text, unscrambled) = plain_text(text);
     let reserved: HashSet<u32> = text.chars().map(|c| c as u32).filter(|cp| (0xE000..=0xF8FF).contains(cp)).collect();
     let mut coverage = Coverage::default();
 
@@ -172,7 +180,8 @@ pub fn obscure(text: &str, template: &Template, options: &WebOptions<'_>, rng: &
         }
     };
     let frames = split_frames(&encoded, &font.bytes, options.frames)?;
-    let mut result = assemble(font, encoded, frames, coverage, options.key.and_then(keys::parse), options.notice);
+    let sealed = options.reader.map(|label| reader::seal(&text, label, rng));
+    let mut result = assemble(font, encoded, frames, coverage, options.key.and_then(keys::parse), options.notice, sealed.as_ref());
     result.unscrambled = unscrambled;
     Ok(result)
 }
@@ -316,21 +325,29 @@ fn split_css(family: &str, count: usize) -> String {
     )
 }
 
-pub fn outputs(family: &str, encoded: &str, frames: &[String], ttf: &[u8], notice: Option<&str>) -> Outputs {
+pub fn outputs(family: &str, encoded: &str, frames: &[String], ttf: &[u8], notice: Option<&str>, reader: Option<&Sealed>) -> Outputs {
     let woff_base64 = BASE64.encode(woff::from_ttf(ttf));
     let filename = format!("{family}.ttf");
     let embedded_css = font_face_css(family, &format!("data:font/woff;base64,{woff_base64}"), "woff");
     let rights = notice.map(str::trim).filter(|n| !n.is_empty()).map(mark::rights_line_html).unwrap_or_default();
+    let (button, id, opener) = match reader {
+        Some(s) => (s.button.as_str(), format!(" id=\"{}\"", s.id), reader::SCRIPT),
+        None => ("", String::new(), ""),
+    };
     let html = if frames.len() >= 2 {
         let layers: String = frames.iter().map(|f| format!("<div>{}</div>", escape_html(f))).collect();
         format!(
-            "<style>{embedded_css}{}</style><div class=\"{family}\" style=\"{}display:grid;\">{layers}</div>{}{rights}",
+            "<style>{embedded_css}{}</style>{button}<div{id} class=\"{family}\" style=\"{}display:grid;\">{layers}</div>{}{rights}{opener}",
             split_css(family, frames.len()),
             text_rules(family),
             split_script(family)
         )
     } else {
-        format!("<style>{embedded_css}</style><div class=\"{family}\" style=\"{}\">{}</div>{rights}", text_rules(family), escape_html(encoded))
+        format!(
+            "<style>{embedded_css}</style>{button}<div{id} class=\"{family}\" style=\"{}\">{}</div>{rights}{opener}",
+            text_rules(family),
+            escape_html(encoded)
+        )
     };
     let document = format!(
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\
@@ -341,8 +358,16 @@ pub fn outputs(family: &str, encoded: &str, frames: &[String], ttf: &[u8], notic
     Outputs { font_base64: BASE64.encode(ttf), css: font_face_css(family, &filename, "truetype"), filename, embedded_css, html, document }
 }
 
-fn assemble(font: ShardFont, encoded: String, frames: Vec<String>, coverage: Coverage, key: Option<String>, notice: Option<&str>) -> WebResult {
-    let out = outputs(&font.family, &encoded, &frames, &font.bytes, notice);
+fn assemble(
+    font: ShardFont,
+    encoded: String,
+    frames: Vec<String>,
+    coverage: Coverage,
+    key: Option<String>,
+    notice: Option<&str>,
+    reader: Option<&Sealed>,
+) -> WebResult {
+    let out = outputs(&font.family, &encoded, &frames, &font.bytes, notice, reader);
     WebResult {
         glyphs: font.glyph_count(),
         family: font.family,
@@ -375,7 +400,7 @@ mod tests {
     fn encodes_supported_characters_into_private_use() {
         let set = FontSet::bundled().unwrap();
         let mut rng = Rng::from_seed([11; 32]);
-        let opts = WebOptions { style: Style::Regular, key: None, notice: Some(DEFAULT_NOTICE), frames: 0 };
+        let opts = WebOptions { style: Style::Regular, key: None, notice: Some(DEFAULT_NOTICE), frames: 0, reader: None };
         let r = obscure("Hello, café — 你好", set.get(Style::Regular), &opts, &mut rng).unwrap();
 
         let visible: String = r.encoded.chars().filter(|&c| !is_invisible(c)).collect();
@@ -400,7 +425,7 @@ mod tests {
         let mut rng = Rng::from_seed([21; 32]);
         let original = "THE CASE AGAINST\nCommon Sense Media (2026): 81% of 9- to 12-year-olds use AI.";
         let pasted = crate::social::obscure(original, &Default::default(), &mut rng).unwrap().text;
-        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0 };
+        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0, reader: None };
         let r = obscure(&pasted, set.get(Style::Regular), &opts, &mut rng).unwrap();
         let bidi = ['\u{202E}', '\u{202C}', '\u{2066}', '\u{2069}'];
         assert!(!r.encoded.contains(bidi), "bidi controls removed");
@@ -416,7 +441,7 @@ mod tests {
         let set = FontSet::bundled().unwrap();
         let t = set.get(Style::Regular);
         let text = "Wolves, quietly — “AVA” 42!";
-        let r = obscure(text, t, &WebOptions { style: Style::Regular, key: None, notice: None, frames: 0 }, &mut Rng::secure()).unwrap();
+        let r = obscure(text, t, &WebOptions { style: Style::Regular, key: None, notice: None, frames: 0, reader: None }, &mut Rng::secure()).unwrap();
         let face = ttf_parser::Face::parse(&r.font, 0).unwrap();
         let drawn: u32 = r.encoded.chars().map(|c| u32::from(face.glyph_hor_advance(face.glyph_index(c).unwrap()).unwrap())).sum();
         let original: u32 = text.chars().map(|c| u32::from(t.advance(c).unwrap())).sum();
@@ -427,7 +452,7 @@ mod tests {
     #[test]
     fn one_off_fonts_only_carry_used_characters() {
         let set = FontSet::bundled().unwrap();
-        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0 };
+        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0, reader: None };
         let small = obscure("abcabc", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap();
         let large = obscure("abcdefghijklmnopqrstuvwxyz", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap();
         assert!(small.glyphs < large.glyphs / 3, "{} vs {}", small.glyphs, large.glyphs);
@@ -438,7 +463,7 @@ mod tests {
     fn keyed_fonts_are_shared_between_texts() {
         let set = FontSet::bundled().unwrap();
         let key = "0123-4567-89AB-CDEF-GHJK-MNPQ";
-        let opts = WebOptions { style: Style::Regular, key: Some(key), notice: None, frames: 0 };
+        let opts = WebOptions { style: Style::Regular, key: Some(key), notice: None, frames: 0, reader: None };
         let a = obscure("first text", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap();
         let b = obscure("second text", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap();
         assert_eq!(a.family, b.family);
@@ -446,7 +471,7 @@ mod tests {
         assert_eq!(a.key.as_deref(), Some(key));
         assert!(!a.encoded.chars().any(|c| c.is_ascii_alphabetic()));
 
-        let bold = WebOptions { style: Style::Bold, key: Some(key), notice: None, frames: 0 };
+        let bold = WebOptions { style: Style::Bold, key: Some(key), notice: None, frames: 0, reader: None };
         let c = obscure("first text", set.get(Style::Bold), &bold, &mut Rng::secure()).unwrap();
         assert_ne!(a.family, c.family);
     }
@@ -460,13 +485,65 @@ mod tests {
     }
 
     #[test]
+    fn keyed_fonts_stay_interchangeable() {
+        // People host these files. In every version a key must give each fragment the
+        // same code point, width and extent, so new text works with an old file.
+        // (These values match the fonts v0.1.16 made.)
+        let set = FontSet::bundled().unwrap();
+        let hash = |style| {
+            use sha2::{Digest, Sha256};
+            let font = keyed_font(set.get(style), "0123-4567-89AB-CDEF-GHJK-MNPQ", style).unwrap();
+            let face = ttf_parser::Face::parse(&font.bytes, 0).unwrap();
+            let mut hash = Sha256::new();
+            for c in ('\u{E000}'..='\u{F8FF}').filter(|&c| face.glyph_index(c).is_some()) {
+                let g = face.glyph_index(c).unwrap();
+                let b = face.glyph_bounding_box(g).unwrap();
+                hash.update((c as u32).to_be_bytes());
+                hash.update(g.0.to_be_bytes());
+                hash.update(face.glyph_hor_advance(g).unwrap().to_be_bytes());
+                hash.update(b.x_min.to_be_bytes());
+                hash.update(b.x_max.to_be_bytes());
+            }
+            hash.finalize()[..8].iter().map(|b| format!("{b:02x}")).collect::<String>()
+        };
+        assert_eq!(Style::ALL.map(hash), ["033220884365c22a", "712988e41c8c24f9", "8cbc75c6af2da616", "448c42fbc0af5d4f"]);
+    }
+
+    #[test]
+    fn greek_and_cyrillic_are_obscured() {
+        let set = FontSet::bundled().unwrap();
+        for text in ["Привіт, світе! Ґанок їжака.", "Съешь же ещё этих мягких французских булок. № 5", "Ξεσκεπάζω την ψυχοφθόρα βδελυγμία."] {
+            for style in Style::ALL {
+                let opts = WebOptions { style, key: None, notice: None, frames: 0, reader: None };
+                let r = obscure(text, set.get(style), &opts, &mut Rng::secure()).unwrap();
+                assert_eq!(r.coverage.unsupported, 0, "{style:?} {text}");
+                assert!(!r.encoded.contains(char::is_alphabetic) || r.encoded.chars().filter(|c| c.is_alphabetic()).all(pua), "{text}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_plain_text_button_is_optional_and_never_leaks_the_words() {
+        let set = FontSet::bundled().unwrap();
+        for frames in [0, 3] {
+            let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames, reader: Some("Open") };
+            let r = obscure("Lighthouse keeper", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap();
+            assert_eq!(r.html.matches("<button").count(), 1);
+            assert!(r.html.find("<button") < r.html.find("<div"), "the button comes before the text it opens");
+            assert!(!r.html.contains("Lighthouse") && !r.html.contains(&BASE64.encode("Lighthouse keeper")));
+            assert!(!r.css.contains("button"));
+        }
+        assert!(!obscure_split("Lighthouse", 0).html.contains("<button"));
+    }
+
+    #[test]
     fn html_is_escaped() {
         assert_eq!(escape_html("<a href=\"x\">'&'</a>"), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;");
     }
 
     fn obscure_split(text: &str, frames: u8) -> WebResult {
         let set = FontSet::bundled().unwrap();
-        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames };
+        let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames, reader: None };
         obscure(text, set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap()
     }
 
@@ -520,10 +597,10 @@ mod tests {
     #[test]
     fn time_split_needs_a_one_off_font_made_for_it() {
         let set = FontSet::bundled().unwrap();
-        let opts = WebOptions { style: Style::Regular, key: Some("0123-4567-89AB-CDEF-GHJK-MNPQ"), notice: None, frames: 2 };
+        let opts = WebOptions { style: Style::Regular, key: Some("0123-4567-89AB-CDEF-GHJK-MNPQ"), notice: None, frames: 2, reader: None };
         let err = obscure("text", set.get(Style::Regular), &opts, &mut Rng::secure()).unwrap_err();
         assert!(err.to_string().contains("one-off font"), "{err}");
-        let too_many = WebOptions { style: Style::Regular, key: None, notice: None, frames: MAX_FRAMES + 1 };
+        let too_many = WebOptions { style: Style::Regular, key: None, notice: None, frames: MAX_FRAMES + 1, reader: None };
         assert!(obscure("text", set.get(Style::Regular), &too_many, &mut Rng::secure()).is_err());
         let plain = obscure_split("text", 0);
         assert!(split_frames(&plain.encoded, &plain.font, 2).is_err(), "fonts without blanks can't be split later");
@@ -533,6 +610,6 @@ mod tests {
     fn history_rebuilds_the_same_time_split_snippet() {
         let r = obscure_split("Rebuild me, please.", 3);
         assert_eq!(split_frames(&r.encoded, &r.font, 3).unwrap(), r.frames);
-        assert_eq!(outputs(&r.family, &r.encoded, &r.frames, &r.font, None).html, r.html);
+        assert_eq!(outputs(&r.family, &r.encoded, &r.frames, &r.font, None, None).html, r.html);
     }
 }
