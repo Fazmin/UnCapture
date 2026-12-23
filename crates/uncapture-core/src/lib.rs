@@ -18,6 +18,7 @@ pub mod error;
 pub mod font;
 pub mod keys;
 pub mod mark;
+pub mod reader;
 pub mod rng;
 pub mod social;
 pub mod web;

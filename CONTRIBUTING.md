@@ -43,6 +43,7 @@ Always run `cargo test`. Depending on what you've changed, also run:
 | The Gate or the Mark files (`mark.rs`, `gate/`) | `node --test tests/gate.test.mjs` |
 | Fonts, shards or how text is drawn | `node tests/render-check.mjs` |
 | How text is obscured | `cargo run --release -p uncapture-core --example samples -- tests/sample.txt target/redteam`, then `python tests/redteam.py target/redteam`. Include the before and after numbers with your change. |
+| The plain text button (`reader.rs`) | `node tests/reader-check.mjs` |
 | Time split | `node tests/timesplit-check.mjs` (and `--dark`), then `python tests/timesplit_eval.py target/timesplit` |
 | The interface or the commands | `node tests/app.e2e.mjs`. See the top of that file for building the isolated test copy, so you never touch your real data. |
 

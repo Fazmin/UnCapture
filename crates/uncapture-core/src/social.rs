@@ -257,7 +257,8 @@ pub fn reveal(text: &str) -> String {
 /// between simple letters, so emoji sequences keep theirs. It maps lookalikes
 /// back only in words made entirely of Latin letters and lookalikes, so real
 /// Greek or Cyrillic words, which use other letters of their script, stay as
-/// they are.
+/// they are. A word made only of lookalikes ("а", "оса") could be either, so it
+/// follows the text: it stays when the text is mostly Greek or Cyrillic.
 pub fn unscramble(text: &str) -> Option<String> {
     let chars: Vec<char> = text.chars().collect();
     let simple = |c: char| is_simple(c.encode_utf8(&mut [0; 4]));
@@ -302,11 +303,14 @@ pub fn unscramble(text: &str) -> Option<String> {
     }
 
     // Map lookalikes back, word by word.
+    let latin = out.chars().filter(char::is_ascii_alphabetic).count();
+    let other = out.chars().filter(|&c| matches!(c, '\u{370}'..='\u{52F}') && c.is_alphabetic() && original_of(c).is_none()).count();
+    let mostly_latin = latin >= other;
     let mut restored = String::with_capacity(out.len());
     let mut word = String::new();
     let flush = |word: &mut String, restored: &mut String| {
         let latin_only = word.chars().all(|c| c.is_ascii_alphanumeric() || original_of(c).is_some());
-        if latin_only {
+        if latin_only && (mostly_latin || word.contains(|c: char| c.is_ascii_alphabetic())) {
             restored.extend(word.chars().map(|c| original_of(c).unwrap_or(c)));
         } else {
             restored.push_str(word);
@@ -365,6 +369,14 @@ mod tests {
         // Once Social has been at it, real Cyrillic words and emoji joiners survive.
         let pasted = format!("{} мир 👨\u{200D}👩", "h\u{200C}ello wоrld");
         assert_eq!(unscramble(&pasted).as_deref(), Some("hello world мир 👨\u{200D}👩"));
+    }
+
+    #[test]
+    fn unscramble_keeps_words_that_are_real_cyrillic() {
+        // "а", "оса" and "сор" are spelt only with letters that look Latin.
+        let text = "Большая оса и сор, а потом тишина.";
+        let r = obscure(text, &SocialOptions::default(), &mut Rng::from_seed([4; 32])).unwrap();
+        assert_eq!(unscramble(&r.text).as_deref(), Some(text));
     }
 
     const SAMPLE: &str = "Hello, world! This is a test of UnCapture (v1) [ok] {x} <y>.\nSecond line: 1234 - done?";

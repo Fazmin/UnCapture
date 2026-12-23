@@ -24,7 +24,7 @@ fn main() {
 
     let mut samples = Vec::new();
     for frames in [0u8, 2, 3] {
-        let options = WebOptions { style: Style::Regular, key: None, notice: None, frames };
+        let options = WebOptions { style: Style::Regular, key: None, notice: None, frames, reader: None };
         let r = web::obscure(&text, template, &options, &mut Rng::secure()).expect("obscure");
         let name = if frames == 0 { "shards".to_string() } else { format!("split{frames}") };
         std::fs::write(out.join(format!("{name}.ttf")), &r.font).unwrap();

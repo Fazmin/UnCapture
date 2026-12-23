@@ -373,6 +373,11 @@ for (const b of document.querySelectorAll("#web-frames button")) {
   b.addEventListener("click", () => setWebFrames(Number(b.dataset.frames)));
 }
 
+$("web-reader-on").addEventListener("change", (e) => {
+  state.settings.webReader = e.target.checked;
+  setSetting("web_reader", e.target.checked);
+});
+
 // The preview shows one frame per screen refresh, like the embed's own script.
 // Under reduced motion it shows every frame at once; "Freeze" holds one frame,
 // which is what a single screenshot captures.
@@ -486,6 +491,7 @@ async function showWeb(result) {
   if (n > 0) {
     const [is, stays] = n === 1 ? ["isn't", "stays"] : ["aren't", "stay"];
     line.append(` ${plural(n, "character")} ${is} in the font (emoji or other scripts, for example) and ${stays} readable to scrapers.`);
+    if (result.keyLabel) line.append(" A font key covers Western European letters only. Turn the key off to protect more alphabets.");
   }
 }
 
@@ -1045,6 +1051,13 @@ $("notice-reset").addEventListener("click", () => {
   setSetting("notice_text", state.defaultNotice);
   toast("Notice reset.");
 });
+const saveReaderLabel = debounce(() => setSetting("reader_label", $("reader-label").value), 500);
+$("reader-label").addEventListener("input", saveReaderLabel);
+$("reader-label-reset").addEventListener("click", () => {
+  $("reader-label").value = state.defaultReaderLabel;
+  setSetting("reader_label", state.defaultReaderLabel);
+  toast("Wording reset.");
+});
 $("font-pick").addEventListener("click", async () => {
   const font = await call("set_template_font", { choice: "pick" }).catch(() => null);
   if (font) {
@@ -1067,6 +1080,7 @@ async function start() {
   state.settings = boot.settings;
   state.keys = boot.keys;
   state.defaultNotice = boot.defaultNotice;
+  state.defaultReaderLabel = boot.defaultReaderLabel;
 
   paintTheme();
   paintTextSize();
@@ -1086,6 +1100,8 @@ async function start() {
   $("notice-enabled").checked = boot.settings.noticeEnabled;
   $("notice-text").value = boot.settings.noticeText;
   $("notice-text").disabled = !boot.settings.noticeEnabled;
+  $("web-reader-on").checked = boot.settings.webReader;
+  $("reader-label").value = boot.settings.readerLabel;
   $("app-version").textContent = `Version ${boot.version}`;
   $("about-text").textContent = `UnCapture ${boot.version}. Your settings, keys and history are stored in ${boot.dataDir}.`;
   if (boot.font.error) toast(boot.font.error, true);

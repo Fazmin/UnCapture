@@ -108,7 +108,7 @@
       </header>
       <div class="panes">
         <div class="pane">
-          <div class="pane-head"><span class="head-label"><label for="web-input">Your words</label><button type="button" class="info" aria-label="About your words" data-info="Type or paste the text for your page, up to 100,000 characters. Letters, numbers and punctuation the font covers are scrambled. Anything else, such as emoji or Chinese characters, passes through unchanged.">i</button></span><span class="count" id="web-count">0 characters</span></div>
+          <div class="pane-head"><span class="head-label"><label for="web-input">Your words</label><button type="button" class="info" aria-label="About your words" data-info="Type or paste the text for your page, up to 100,000 characters. Letters, numbers and punctuation the font covers are scrambled. That includes accented Latin, Greek and Cyrillic. Anything else, such as emoji, Arabic or Chinese, passes through unchanged and stays readable to scrapers.">i</button></span><span class="count" id="web-count">0 characters</span></div>
           <textarea id="web-input" class="writing" placeholder="Write or paste the text for your page." spellcheck="true"></textarea>
           <div class="pane-section">
             <div class="option-row">
@@ -127,6 +127,7 @@
                 <button type="button" role="radio" data-frames="3">3 frames</button>
               </div>
             </div>
+            <div class="with-info"><label class="switch"><input type="checkbox" id="web-reader-on"><span class="track"></span><span><strong>Plain text button <span class="tag experimental">Experimental</span></strong> Adds a button above your text that opens the real words, for people who use a screen reader, a translator or their own fonts. Opening takes the browser about a second of work, which slows bulk copying a little. A scraper that presses the button gets the exact text.</span></label><button type="button" class="info" aria-label="About the plain text button" data-info="Without this, screen readers can&#x27;t read your page at all. Your words are stored encrypted, and the button makes the reader&#x27;s browser work out the key. It needs script on the page and an https address. If either is missing, the button stays hidden. It comes with the embed code and the saved web page, not with Copy text only. Change its wording in Settings.">i</button></div>
             <p class="key-status" id="web-key-status"></p>
           </div>
           <section class="recent" id="web-recent" aria-label="Recent" hidden>
@@ -158,7 +159,7 @@
               <button class="quiet" type="button" data-web-out="font">Save font file</button>
               <button class="quiet" type="button" data-web-out="page">Save as web page</button>
             </div>
-            <p class="fine">Paste the embed code into an HTML block. Site editors often show it as boxes or code: preview the page to see your words. Screen readers can't read obscured text. For your own site, <button class="link" type="button" data-goto="site">set up Mark and Gate</button> too: they protect every page without changing what readers see.</p>
+            <p class="fine">Paste the embed code into an HTML block. Site editors often show it as boxes or code: preview the page to see your words. Screen readers can't read obscured text unless you turn on the plain text button. For your own site, <button class="link" type="button" data-goto="site">set up Mark and Gate</button> too: they protect every page without changing what readers see.</p>
           </div>
         </div>
       </div>
@@ -357,6 +358,15 @@
             <label class="sr-only" for="notice-text">Notice text</label>
             <textarea id="notice-text" class="notice" rows="3" maxlength="1000"></textarea>
             <button class="link" type="button" id="notice-reset">Reset to the default wording</button>
+          </div>
+        </section>
+        <section class="setting">
+          <div class="setting-label">
+            <h2>Plain text button</h2>
+          </div>
+          <div class="setting-body">
+            <div class="field"><span class="head-label"><label for="reader-label">Button wording</label><button type="button" class="info" aria-label="About the button wording" data-info="What the plain text button says on your page. Write it in the language of your site. Turn the button on or off on the Web page screen.">i</button></span><input id="reader-label" type="text" maxlength="80" autocomplete="off"></div>
+            <button class="link" type="button" id="reader-label-reset">Reset to the default wording</button>
           </div>
         </section>
         <section class="setting">

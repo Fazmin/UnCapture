@@ -13,7 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 use uncapture_core::document::{self, DocumentOptions, DocumentSummary};
 use uncapture_core::mark::{self, Site, SiteFile, SiteSettings};
 use uncapture_core::social::{self, SocialOptions};
-use uncapture_core::{keys, web, FontSet, Rng, Style, Template};
+use uncapture_core::{keys, reader, web, FontSet, Rng, Style, Template};
 
 use crate::db::{Db, HistoryRow, NewHistory, Settings};
 use crate::{AppState, FontState};
@@ -77,6 +77,7 @@ pub struct Bootstrap {
     font: FontInfo,
     version: String,
     default_notice: String,
+    default_reader_label: String,
     data_dir: String,
 }
 
@@ -108,6 +109,7 @@ pub fn bootstrap(app: AppHandle, state: State<'_, AppState>) -> CmdResult<Bootst
         font: font_info(&state),
         version: app.package_info().version.to_string(),
         default_notice: web::DEFAULT_NOTICE.into(),
+        default_reader_label: reader::DEFAULT_LABEL.into(),
         data_dir: app.path().app_data_dir().map(|p| p.display().to_string()).unwrap_or_default(),
     })
 }
@@ -120,9 +122,10 @@ fn valid_setting(key: &str, value: &str) -> bool {
         "web_style" => Style::parse(value).is_some(),
         "web_frames" => matches!(value, "0" | "2" | "3"),
         "text_size" => value.parse().is_ok_and(|n| crate::db::TEXT_SIZES.contains(&n)),
-        "keep_history" | "notice_enabled" | "social_lookalikes" | "social_joiners" | "social_reorder"
+        "keep_history" | "notice_enabled" | "web_reader" | "social_lookalikes" | "social_joiners" | "social_reorder"
         | "document_decoys" | "document_shuffle" | "document_rights" => bool_like,
         "notice_text" => value.chars().count() <= 1000,
+        "reader_label" => value.chars().count() <= crate::db::READER_LABEL_CHARS,
         "draft_social" | "draft_web" => value.chars().count() <= uncapture_core::MAX_INPUT_CHARS,
         _ => false,
     }
@@ -318,9 +321,10 @@ pub async fn obscure_web(state: State<'_, AppState>, text: String, style: String
     let input = text.clone();
     let key_code = key.as_ref().map(|(_, c)| c.clone());
     let frames = settings.web_frames;
+    let reader = settings.web_reader.then(|| settings.reader_label.clone());
     let result = blocking(move || {
         let template: &Template = set.get(style);
-        let options = web::WebOptions { style, key: key_code.as_deref(), notice: notice.as_deref(), frames };
+        let options = web::WebOptions { style, key: key_code.as_deref(), notice: notice.as_deref(), frames, reader: reader.as_deref() };
         web::obscure(&input, template, &options, &mut Rng::secure()).map_err(|e| e.to_string())
     })
     .await?;
@@ -343,6 +347,7 @@ pub async fn obscure_web(state: State<'_, AppState>, text: String, style: String
                     "unsupported": result.coverage.unsupported,
                     "glyphs": result.glyphs,
                     "frames": result.frames.len(),
+                    "reader": settings.web_reader,
                 }),
             })
             .map_err(sql)?,
@@ -586,7 +591,9 @@ pub fn get_history(state: State<'_, AppState>, id: i64) -> CmdResult<HistoryDeta
             // Time split frames are rebuilt from the font; entries made without it get none.
             let count = u8::try_from(stat("frames")).unwrap_or(0);
             let frames = web::split_frames(&full.output, font, count).unwrap_or_default();
-            let out = web::outputs(family, &full.output, &frames, font, notice);
+            let sealed = (full.row.stats.get("reader").and_then(|v| v.as_bool()) == Some(true))
+                .then(|| reader::seal(&web::plain_text(&full.input).0, &settings.reader_label, &mut Rng::secure()));
+            let out = web::outputs(family, &full.output, &frames, font, notice, sealed.as_ref());
             let style = full.style.as_deref().and_then(Style::parse).unwrap_or_default();
             Some(WebView {
                 css: out.css,

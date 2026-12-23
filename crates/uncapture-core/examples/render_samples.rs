@@ -17,7 +17,7 @@ fn main() {
     let set = FontSet::bundled().unwrap();
     let mut entries = Vec::new();
     for style in Style::ALL {
-        let r = web::obscure(&text, set.get(style), &WebOptions { style, key: None, notice: None, frames: 0 }, &mut Rng::secure()).unwrap();
+        let r = web::obscure(&text, set.get(style), &WebOptions { style, key: None, notice: None, frames: 0, reader: None }, &mut Rng::secure()).unwrap();
         entries.push(serde_json::json!({ "style": style, "plain": text, "encoded": r.encoded, "woff": BASE64.encode(woff::from_ttf(&r.font)) }));
     }
     std::fs::write(out.join("render-samples.json"), serde_json::to_string(&entries).unwrap()).unwrap();

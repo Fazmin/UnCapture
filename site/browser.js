@@ -194,6 +194,8 @@
       selectedKey,
       webStyle: kv.get("web_style") ?? "regular",
       webFrames: [0, 2, 3].includes(frames) ? frames : 0,
+      webReader: flag(kv.get("web_reader"), false),
+      readerLabel: kv.get("reader_label") ?? defaults.readerLabel,
       social: {
         lookalikes: flag(kv.get("social_lookalikes"), true),
         joiners: flag(kv.get("social_joiners"), true),
@@ -224,6 +226,7 @@
         return TEXT_SIZES.includes(Number(value));
       case "keep_history":
       case "notice_enabled":
+      case "web_reader":
       case "social_lookalikes":
       case "social_joiners":
       case "social_reorder":
@@ -233,6 +236,8 @@
         return boolLike;
       case "notice_text":
         return [...value].length <= 1000;
+      case "reader_label":
+        return [...value].length <= 80;
       case "draft_social":
       case "draft_web":
         return [...value].length <= MAX_INPUT_CHARS;
@@ -243,7 +248,7 @@
 
   // ---------- keys ----------
 
-  const defaults = { notice: "", version: "" };
+  const defaults = { notice: "", readerLabel: "", version: "" };
 
   async function keyInfos() {
     return Promise.all(
@@ -313,6 +318,7 @@
   const commands = {
     async bootstrap() {
       defaults.notice = await engine.call("default_notice");
+      defaults.readerLabel = await engine.call("default_reader_label");
       defaults.version = await engine.call("version");
       return {
         settings: settings(),
@@ -320,6 +326,7 @@
         font: await engine.json("font_info"),
         version: `${defaults.version} (browser demo)`,
         defaultNotice: defaults.notice,
+        defaultReaderLabel: defaults.readerLabel,
         dataDir: "this browser's local storage",
       };
     },
@@ -381,7 +388,7 @@
       const keyId = s.keysEnabled ? s.selectedKey : null;
       const key = keyId === null ? null : keyCode(keyId);
       const notice = s.noticeEnabled ? s.noticeText : null;
-      const result = await engine.json("obscure_web", [text, style, key, notice, s.webFrames]);
+      const result = await engine.json("obscure_web", [text, style, key, notice, s.webFrames, s.webReader ? s.readerLabel : null]);
       const keyLabel = keyId === null ? null : await keyBadge(keyId);
       const historyId = s.keepHistory
         ? addHistory({
@@ -393,7 +400,7 @@
             style,
             font: result.fontBase64,
             keyLabel,
-            stats: { substituted: result.substituted, unsupported: result.unsupported, glyphs: result.glyphs, frames: result.frames.length },
+            stats: { substituted: result.substituted, unsupported: result.unsupported, glyphs: result.glyphs, frames: result.frames.length, reader: s.webReader },
           })
         : null;
       return { ...result, keyLabel, historyId };
@@ -508,6 +515,8 @@
           stat("substituted"),
           stat("unsupported"),
           stat("glyphs"),
+          r.input,
+          r.stats?.reader ? s.readerLabel : null,
         ]);
         web = { ...web, keyLabel: r.keyLabel, historyId: r.id };
       }

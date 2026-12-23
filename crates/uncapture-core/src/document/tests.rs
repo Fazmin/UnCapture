@@ -61,6 +61,17 @@ fn private_use_count(text: &str) -> usize {
 }
 
 #[test]
+fn keeps_and_obscures_other_alphabets() {
+    let fonts = FontSet::bundled().unwrap();
+    let body = r#"<w:p><w:r><w:t>Сценарій: Ніч на кухні. Η νύχτα.</w:t></w:r></w:p>"#;
+    let protected = protect(&docx(body), "script.docx", &fonts, &DocumentOptions::default(), &mut Rng::secure()).unwrap();
+    assert_eq!(protected.summary.dropped, 0, "nothing is left out of the PDF");
+    assert_eq!(protected.summary.obscured, protected.summary.characters);
+    let text = extracted(&protected.pdf);
+    assert!(!text.contains(|c: char| ('\u{370}'..='\u{52F}').contains(&c)), "{text}");
+}
+
+#[test]
 fn protects_a_word_document() {
     let fonts = FontSet::bundled().unwrap();
     let body = r#"

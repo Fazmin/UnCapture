@@ -46,7 +46,7 @@ fn main() {
     std::fs::write(out.join("legacy.txt"), &legacy.1).unwrap();
 
     // v0.2: Shards.
-    let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0 };
+    let opts = WebOptions { style: Style::Regular, key: None, notice: None, frames: 0, reader: None };
     let (shards, shards_ms) = time(20, || web::obscure(&text, template, &opts, &mut Rng::secure()).unwrap());
     std::fs::write(out.join("shards.ttf"), &shards.font).unwrap();
     std::fs::write(out.join("shards.txt"), &shards.encoded).unwrap();

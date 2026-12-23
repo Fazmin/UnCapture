@@ -486,36 +486,83 @@ impl Plane {
         roots
     }
 
-    /// Keep the part of a closed contour inside the plane (Sutherland-Hodgman, curve aware).
-    fn clip(self, segs: &[Seg]) -> Vec<Seg> {
-        let mut pieces = Vec::with_capacity(segs.len() + 4);
-        for &seg in segs {
-            let mut rest = seg;
-            let mut prev = 0.0;
-            for t in self.crossings(seg) {
-                let (left, right) = rest.split((t - prev) / (1.0 - prev));
-                pieces.push(left);
-                rest = right;
-                prev = t;
-            }
-            pieces.push(rest);
-        }
-        let same = |a: P, b: P| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
-        let mut out: Vec<Seg> = Vec::with_capacity(pieces.len());
-        for piece in pieces {
-            if self.eval(piece.at(0.5)) > 1e-6 {
-                continue;
-            }
-            if let Some(last) = out.last() {
-                if !same(last.end(), piece.start()) {
-                    out.push(Seg::Line(last.end(), piece.start()));
+    /// Keep the part of a glyph (closed contours) inside the plane.
+    ///
+    /// Clipping leaves open runs that start and end on the plane's edge. They are
+    /// joined along the edge only where there is ink: going along it, each run end
+    /// is paired with the nearest free run start, like matching brackets. Closing
+    /// each contour on its own instead would lay a zero-width line across the hole
+    /// of an "o" or between the legs of an "n", which some renderers draw as a hairline.
+    fn clip(self, contours: &[Vec<Seg>]) -> Vec<Vec<Seg>> {
+        let mut out: Vec<Vec<Seg>> = Vec::with_capacity(contours.len());
+        let mut runs: Vec<Vec<Seg>> = Vec::new();
+        for segs in contours {
+            let mut pieces = Vec::with_capacity(segs.len() + 4);
+            for &seg in segs {
+                let mut rest = seg;
+                let mut prev = 0.0;
+                for t in self.crossings(seg) {
+                    let (left, right) = rest.split((t - prev) / (1.0 - prev));
+                    pieces.push(left);
+                    rest = right;
+                    prev = t;
                 }
+                pieces.push(rest);
             }
-            out.push(piece);
+            let inside: Vec<bool> = pieces.iter().map(|p| self.eval(p.at(0.5)) <= 1e-6).collect();
+            let Some(outside) = inside.iter().position(|&i| !i) else {
+                out.push(pieces);
+                continue;
+            };
+            // Start just after a piece that is outside, so no run wraps around.
+            let mut open = false;
+            for k in (outside + 1..=outside + pieces.len()).map(|k| k % pieces.len()) {
+                if inside[k] {
+                    if !open {
+                        runs.push(Vec::new());
+                    }
+                    runs.last_mut().expect("just opened").push(pieces[k]);
+                }
+                open = inside[k];
+            }
         }
-        if let (Some(first), Some(last)) = (out.first().copied(), out.last().copied()) {
-            if !same(last.end(), first.start()) {
-                out.push(Seg::Line(last.end(), first.start()));
+
+        // Where the runs meet the edge, in order along it: (position, is an end, run).
+        let along = |p: P| self.n.x * p.y - self.n.y * p.x;
+        let mut meets: Vec<(f64, bool, usize)> = runs
+            .iter()
+            .enumerate()
+            .flat_map(|(i, r)| [(along(r[0].start()), false, i), (along(r[r.len() - 1].end()), true, i)])
+            .collect();
+        meets.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut next = vec![0usize; runs.len()];
+        let mut waiting: Vec<(bool, usize)> = Vec::new();
+        for (_, is_end, run) in meets {
+            match waiting.last() {
+                Some(&(other_is_end, other)) if other_is_end != is_end => {
+                    waiting.pop();
+                    if is_end { next[run] = other } else { next[other] = run }
+                }
+                _ => waiting.push((is_end, run)),
+            }
+        }
+
+        let same = |a: P, b: P| (a.x - b.x).abs() < 1e-6 && (a.y - b.y).abs() < 1e-6;
+        let mut done = vec![false; runs.len()];
+        for first in 0..runs.len() {
+            let mut contour: Vec<Seg> = Vec::new();
+            let mut i = first;
+            while !done[i] {
+                done[i] = true;
+                contour.extend_from_slice(&runs[i]);
+                let (from, to) = (runs[i][runs[i].len() - 1].end(), runs[next[i]][0].start());
+                if !same(from, to) {
+                    contour.push(Seg::Line(from, to));
+                }
+                i = next[i];
+            }
+            if !contour.is_empty() {
+                out.push(contour);
             }
         }
         out
@@ -576,17 +623,8 @@ enum Cut {
 fn shard(contours: &[Vec<Seg>], region: &[Plane]) -> (ShardOutline, f64) {
     let mut out = Vec::new();
     let mut net = 0.0;
-    for segs in contours {
-        let mut cut = segs.clone();
-        for plane in region {
-            if cut.is_empty() {
-                break;
-            }
-            cut = plane.clip(&cut);
-        }
-        if cut.is_empty() {
-            continue;
-        }
+    let cut = region.iter().fold(contours.to_vec(), |cut, plane| plane.clip(&cut));
+    for cut in cut {
         let a = area(&cut);
         if a.abs() < 1.0 {
             continue;
@@ -672,13 +710,49 @@ mod tests {
         vec![on(x0, y0), on(x0, y1), on(x1, y1), on(x1, y0)]
     }
 
+    fn total(contours: &[Vec<Seg>]) -> f64 {
+        contours.iter().map(|c| area(c)).sum()
+    }
+
+    /// How much of the edge the clipped contours run along, counting every pass.
+    fn along_edge(contours: &[Vec<Seg>], plane: Plane) -> f64 {
+        contours
+            .iter()
+            .flatten()
+            .filter(|s| [0.0, 0.5, 1.0].iter().all(|&t| plane.eval(s.at(t)).abs() < 1e-6))
+            .map(|s| (s.end().x - s.start().x).hypot(s.end().y - s.start().y))
+            .sum()
+    }
+
+    #[test]
+    fn cuts_never_bridge_holes_or_gaps() {
+        let across = Plane { n: P { x: 0.0, y: 1.0 }, d: 50.0 };
+        // A ring: 100 wide with a 60-wide hole (drawn the other way round).
+        let mut hole = square(20.0, 20.0, 80.0, 80.0);
+        hole.reverse();
+        let ring = [segments(&square(0.0, 0.0, 100.0, 100.0)), segments(&hole)];
+        let cut = across.clip(&ring);
+        assert!((along_edge(&cut, across) - 40.0).abs() < 1e-6, "only the two walls are closed");
+        assert!((total(&cut).abs() - 3200.0).abs() < 1e-6);
+        // An arch: one contour whose legs are 20 wide and 60 apart.
+        let on = |x, y| Point { x, y, on: true };
+        let arch = vec![on(0.0, 0.0), on(0.0, 100.0), on(100.0, 100.0), on(100.0, 0.0), on(80.0, 0.0), on(80.0, 80.0), on(20.0, 80.0), on(20.0, 0.0)];
+        let legs = across.clip(&[segments(&arch)]);
+        assert_eq!(legs.len(), 2, "two separate legs");
+        assert!((along_edge(&legs, across) - 40.0).abs() < 1e-6);
+        // Overlapping contours, as variable fonts have, keep their shape too.
+        let overlap = [segments(&square(0.0, 0.0, 60.0, 100.0)), segments(&square(40.0, 0.0, 100.0, 100.0))];
+        assert!((total(&across.clip(&overlap)).abs() - 6000.0).abs() < 1e-6);
+        assert!((along_edge(&across.clip(&overlap), across) - 120.0).abs() < 1e-6);
+    }
+
     #[test]
     fn clipping_a_square_keeps_the_right_half_plane() {
-        let segs = segments(&square(0.0, 0.0, 100.0, 100.0));
+        let segs = vec![segments(&square(0.0, 0.0, 100.0, 100.0))];
         let left = Plane { n: P { x: 1.0, y: 0.0 }, d: 30.0 }.clip(&segs);
-        assert!((area(&left).abs() - 3000.0).abs() < 1e-6);
+        assert!((total(&left).abs() - 3000.0).abs() < 1e-6);
         let right = Plane { n: P { x: -1.0, y: 0.0 }, d: -30.0 }.clip(&segs);
-        assert!((area(&right).abs() - 7000.0).abs() < 1e-6);
+        assert!((total(&right).abs() - 7000.0).abs() < 1e-6);
     }
 
     #[test]
@@ -689,10 +763,11 @@ mod tests {
         let contour = vec![on(100.0, 0.0), off(100.0, 100.0), on(0.0, 100.0), off(-100.0, 100.0), on(-100.0, 0.0), off(-100.0, -100.0), on(0.0, -100.0), off(100.0, -100.0)];
         let segs = segments(&contour);
         let whole = area(&segs).abs();
+        let segs = vec![segs];
         for angle in [0.0f64, 37.0, 90.0, 133.0] {
             let n = P { x: angle.to_radians().cos(), y: angle.to_radians().sin() };
-            let a = area(&Plane { n, d: 12.5 }.clip(&segs)).abs();
-            let b = area(&Plane { n: P { x: -n.x, y: -n.y }, d: -12.5 }.clip(&segs)).abs();
+            let a = total(&Plane { n, d: 12.5 }.clip(&segs)).abs();
+            let b = total(&Plane { n: P { x: -n.x, y: -n.y }, d: -12.5 }.clip(&segs)).abs();
             assert!((a + b - whole).abs() < 1e-6, "angle {angle}: {a} + {b} != {whole}");
         }
     }
