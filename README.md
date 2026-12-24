@@ -2,7 +2,9 @@
 
 **McMaster University, Faculty of Engineering**
 
-UnCapture helps you publish writing that people can read but machines have a hard time copying. On screen your words look normal. Underneath, the text a scraper collects is scrambled.
+UnCapture is for writers, bloggers and site owners who want their work read, not harvested. It scrambles the text underneath your posts, web pages and documents while keeping it looking the same to readers. It also brings together other ways of limiting harvesting: opt-out notices that tell AI crawlers not to use your work, and a gatekeeper for your website that turns known AI crawlers away.
+
+![One sentence three ways: as your reader sees it, as it copies from a social post (jumbled letters), and as it copies from a web page or document (empty boxes)](assets/uncapture-compare.svg)
 
 Everything runs on your own computer. There are no accounts, nothing is uploaded, and the app doesn't connect to the internet.
 
